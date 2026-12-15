@@ -775,8 +775,8 @@
   animation: fadeUp 0.9s 0.3s var(--ease) both;
 }
 
-/* 生肉透镜入口：一行克制的文字链 */
-.lensEntry {
+/* 次级入口：一行克制的文字链 */
+.subEntry {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -792,7 +792,7 @@
   animation: fadeUp 0.9s 0.33s var(--ease) both;
 }
 
-.lensEntry b {
+.subEntry b {
   font-weight: 600;
   color: var(--ink);
   text-decoration: underline;
@@ -802,16 +802,16 @@
   transition: text-decoration-color 0.2s;
 }
 
-.lensEntry svg {
+.subEntry svg {
   color: var(--ink-4);
   transition: transform 0.25s var(--ease);
 }
 
-.lensEntry:hover b {
+.subEntry:hover b {
   text-decoration-color: var(--ink);
 }
 
-.lensEntry:hover svg {
+.subEntry:hover svg {
   transform: translate(2px, -2px);
 }
 
