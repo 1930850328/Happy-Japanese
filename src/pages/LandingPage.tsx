@@ -444,8 +444,8 @@ export function LandingPage() {
             <a className={styles.navGh} href={GITHUB} target="_blank" rel="noreferrer">
               GitHub
             </a>
-            <Link to={ctaTo} className={styles.navCta}>
-              {ctaLabel}
+            <Link to="/read" className={styles.navCta}>
+              开始学习
               <ArrowRight size={14} aria-hidden="true" />
             </Link>
           </div>
@@ -477,17 +477,17 @@ export function LandingPage() {
             </p>
             <WordOfDay />
             <div className={styles.ctas}>
-              <Link to={ctaTo} className={styles.btnDark}>
-                {ctaLabel}
+              <Link to="/read" className={styles.btnDark}>
+                开始 60 课只读课
                 <ArrowRight size={16} aria-hidden="true" />
               </Link>
               <a href="#demo" className={styles.btnLight}>
                 先试一句
               </a>
             </div>
-            <Link to="/lens" className={styles.lensEntry}>
-              <b>体验生肉透镜</b>
-              <span>不背五十音，直接看懂日文生肉</span>
+            <Link to={ctaTo} className={styles.subEntry}>
+              <b>{started ? ctaLabel : '21 天每日课程'}</b>
+              <span>原来的每日课程还在这里</span>
               <ArrowUpRight size={14} aria-hidden="true" />
             </Link>
             <p className={styles.meta}>
@@ -645,7 +645,7 @@ export function LandingPage() {
           </a>
           <nav aria-label="站点链接">
             <Link to="/course">课程</Link>
-            <Link to="/lens">生肉透镜</Link>
+            <Link to="/read">只读课</Link>
             <Link to="/review">复习</Link>
             <Link to="/songs">歌曲</Link>
             <Link to="/immersive">短视频</Link>
