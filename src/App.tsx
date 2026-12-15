@@ -8,6 +8,7 @@ import { AppShell } from './components/AppShell'
 
 const LandingPage = lazy(async () => ({ default: (await import('./pages/LandingPage')).LandingPage }))
 const OpusLandingPage = lazy(async () => ({ default: (await import('./pages/OpusLandingPage')).OpusLandingPage }))
+const RawLensPage = lazy(async () => ({ default: (await import('./pages/RawLensPage')).RawLensPage }))
 const LearnPage = lazy(async () => ({ default: (await import('./pages/LearnPage')).LearnPage }))
 const ReadingCoursePage = lazy(async () => ({ default: (await import('./pages/ReadingCoursePage')).ReadingCoursePage }))
 const ReadingLessonPage = lazy(async () => ({ default: (await import('./pages/ReadingLessonPage')).ReadingLessonPage }))
@@ -28,6 +29,8 @@ function App() {
       <Routes>
         <Route path="/" element={<PageLoader><LandingPage /></PageLoader>} />
         <Route path="/opus" element={<PageLoader><OpusLandingPage /></PageLoader>} />
+        {/* 生肉透镜：独立全屏沉浸阅读态，不挂 AppShell 导航 */}
+        <Route path="/lens" element={<Suspense fallback={null}><RawLensPage /></Suspense>} />
         <Route element={<AppShell />}>
           <Route path="/course" element={<PageLoader><ReadingCoursePage /></PageLoader>} />
           <Route path="/course/:day" element={<PageLoader><ReadingLessonPage /></PageLoader>} />
