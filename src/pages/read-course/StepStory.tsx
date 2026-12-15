@@ -49,7 +49,7 @@ export function StepStory({ lesson, onFinish }: { lesson: LessonContent; onFinis
             <b>顺便读一块真实的日本告示</b>
             <span>{real.where}</span>
           </p>
-          <div className={s.realBoard}>
+          <div className={s.realBoard} data-gloss-frame>
             {real.lines.map((line, index) => (
               <div key={index}>
                 <p>
@@ -95,7 +95,7 @@ function StoryGroup({ group, showZh }: { group: Group; showZh: boolean }) {
         {scene}
         <div className={s.plates}>
           {group.lines.map((line, index) => (
-            <div key={index} className={s.plate}>
+            <div key={index} className={s.plate} data-gloss-frame>
               <JaLine ja={line.ja} />
               {showZh ? <span className={s.zh}>{line.zh}</span> : null}
             </div>
@@ -109,7 +109,7 @@ function StoryGroup({ group, showZh }: { group: Group; showZh: boolean }) {
     return (
       <>
         {scene}
-        <div className={s.note}>
+        <div className={s.note} data-gloss-frame>
           {group.lines.map((line, index) => (
             <div key={index} className={s.noteLine}>
               <p>
@@ -129,7 +129,7 @@ function StoryGroup({ group, showZh }: { group: Group; showZh: boolean }) {
     return (
       <>
         {scene}
-        <div className={s.post} data-me={line.me || undefined}>
+        <div className={s.post} data-me={line.me || undefined} data-gloss-frame>
           <div className={s.postHead}>
             <span className={s.avatar} aria-hidden="true">
               {line.who?.slice(0, 1)}
@@ -151,7 +151,7 @@ function StoryGroup({ group, showZh }: { group: Group; showZh: boolean }) {
       {scene}
       <div className={s.say} data-me={line.me || undefined}>
         <span className={s.sayWho}>{line.who}</span>
-        <div className={s.bubble}>
+        <div className={s.bubble} data-gloss-frame>
           <p>
             <JaLine ja={line.ja} />
           </p>

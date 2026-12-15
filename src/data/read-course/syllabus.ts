@@ -252,7 +252,7 @@ const DRAFTS: LessonDraft[] = [
     I('w.nomi', 'kanaWord', 'のみ', '仅限…', 0.5, '', 'w.dake'),
     I('w.goenryo', 'opaque', 'ご遠慮ください', '请勿…（委婉）', 0.5, '', 'g.okudasai'),
     I('g.baai', 'grammar', '〜の場合', '…的情况下', 0.5, '', 'p.no'),
-    I('w.ohayame', 'opaque', 'お早めに', '请尽早', 0.5, '', 'g.o'),
+    I('w.yasui', 'falseFriend', '安い', '便宜（不是安全）', 0.5, '', 'g.iadj', { forms: '安い 安く 安かった', f: 5 }),
     I('g.deshou', 'grammar', 'でしょう', '…吧（推测）', 1, '', 'g.desu g.mashou', { f: 8 }),
     I('g.kamo', 'grammar', 'かもしれません', '说不定…', 1, '', 'p.ka p.mo g.masen', { f: 8 }),
     I('k.fu', 'kana', 'ふ', '读 fu（二人＝ふたり）', 0.5, 'ふ', ''),

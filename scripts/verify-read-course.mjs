@@ -337,7 +337,7 @@ function checkCheck(where, check, scope, tally) {
   }
 }
 
-const BANNED_WORDS = ['生肉透镜', 'X 光', 'X光', '裸读率', '已知图谱', '欠账池', '回流', '分值']
+const BANNED_WORDS = ['生肉透镜', 'X 光', 'X光', '裸读率', '已知图谱', '欠账池', '回流', '分值', '核心项']
 
 function checkCopy(where, text) {
   for (const word of BANNED_WORDS) if (text?.includes(word)) err(where, `文案出现黑话「${word}」`)

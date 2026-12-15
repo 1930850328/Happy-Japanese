@@ -45,7 +45,7 @@ export function StepWrap({ lesson, onDone, onContinue }: StepWrapProps) {
         </b>
       </div>
 
-      <div className={s.teaser}>
+      <div className={s.teaser} data-gloss-frame>
         <p className={s.teaserLead}>{lesson.wrap.teaserLead}</p>
         <p className={s.teaserJa}>
           <JaLine ja={lesson.wrap.teaser.ja} size="big" />

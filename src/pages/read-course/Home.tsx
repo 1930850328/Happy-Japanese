@@ -2,8 +2,8 @@ import { ArrowRight, BookOpen, Check, CircleHelp, Moon, Sun } from 'lucide-react
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
-import { PLAYABLE_LESSONS, SEASONS, SYLLABUS } from '../../data/read-course'
-import { COVERAGE_BASE, COVERAGE_TARGET, TOTAL_POINTS, coverage, daysAway, lessonsDoneToday, masteredPoints, nextLesson } from './engine'
+import { PLAYABLE_LESSONS, SEASONS, SYLLABUS, TOTAL_LESSONS } from '../../data/read-course'
+import { COVERAGE_BASE, COVERAGE_TARGET, coverage, daysAway, lessonsDone, lessonsDoneToday, nextLesson } from './engine'
 import { KnownSheet } from './KnownSheet'
 import s from './read.module.css'
 import { setTheme } from './store'
@@ -50,8 +50,8 @@ export function Home({ progress }: { progress: ReadProgress }) {
             </span>
           </h1>
           <p className={s.progressLine} data-testid="progress-line">
-            已掌握核心项 <b>{masteredPoints(progress)}</b> / {TOTAL_POINTS} · 日常日推覆盖率 <b>{coverage(progress)}%</b>
-            <button type="button" className={s.helpBtn} onClick={() => setExplain((value) => !value)} aria-expanded={explain} aria-label="这两个数字是怎么算的">
+            已学 <b>{lessonsDone(progress)}</b> / {TOTAL_LESSONS} 课 · 日常日推覆盖率 <b>{coverage(progress)}%</b>
+            <button type="button" className={s.helpBtn} onClick={() => setExplain((value) => !value)} aria-expanded={explain} aria-label="覆盖率是怎么算的">
               <CircleHelp size={15} aria-hidden="true" />
             </button>
           </p>

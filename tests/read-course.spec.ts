@@ -1,11 +1,11 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
-import { LESSONS, SYLLABUS, jaText, type Check, type LessonContent } from '../src/data/read-course'
-import { buildReview, coverage, masteredPoints } from '../src/pages/read-course/engine'
+import { ITEM_BY_ID, LESSONS, LEXICON, SYLLABUS, jaText, type Check, type LessonContent } from '../src/data/read-course'
+import { buildReview, coverage, lessonsDone } from '../src/pages/read-course/engine'
 import type { ReadProgress } from '../src/pages/read-course/store'
 
 const STORAGE_KEY = 'readcourse.progress.v1'
-const BANNED = ['生肉透镜', 'X 光', '裸读率', '已知图谱', '欠账池', '回流', '分值', '待复习']
+const BANNED = ['生肉透镜', 'X 光', '裸读率', '已知图谱', '欠账池', '回流', '分值', '核心项', '待复习']
 
 /* ───────────── 辅助 ───────────── */
 
@@ -79,6 +79,44 @@ async function expectNoOverflow(page: Page) {
 async function expectNoJargon(page: Page) {
   const text = await page.locator('body').innerText()
   for (const word of BANNED) expect(text, `界面不应出现「${word}」`).not.toContain(word)
+}
+
+const TRANSPARENT = 'rgba(0, 0, 0, 0)'
+
+/** 点开一个词之后的版面检查。 */
+async function expectTidyGloss(page: Page, tok: Locator) {
+  const chip = tok.locator('[data-gloss]')
+  const text = tok.locator('[data-tok-text]')
+  await expect(chip).toBeVisible()
+  // 高亮只在原词上：整个可点区域（含下面撑出来的空）本身没有底色。
+  await expect(tok).toHaveCSS('background-color', TRANSPARENT)
+  await expect(text).not.toHaveCSS('background-color', TRANSPARENT)
+  // 胶囊：有自己的底色、边框和圆角，文字不换行。
+  await expect(chip).not.toHaveCSS('background-color', TRANSPARENT)
+  await expect(chip).toHaveCSS('border-top-style', 'solid')
+  await expect(chip).toHaveCSS('white-space', 'nowrap')
+  await expect(async () => {
+    const [chipBox, textBox, tokBox] = await Promise.all([chip.boundingBox(), text.boundingBox(), tok.boundingBox()])
+    const viewport = page.viewportSize()!
+    expect(chipBox && textBox && tokBox).toBeTruthy()
+    // 不出屏幕左右边缘。
+    expect(chipBox!.x).toBeGreaterThanOrEqual(8)
+    expect(chipBox!.x + chipBox!.width).toBeLessThanOrEqual(viewport.width - 8)
+    // 落在原词正下方、行与行之间，不压住原词。
+    expect(chipBox!.y).toBeGreaterThanOrEqual(textBox!.y + textBox!.height - 12)
+    expect(chipBox!.y + chipBox!.height).toBeLessThanOrEqual(tokBox!.y + tokBox!.height + 1)
+    // 原词的高亮没有被拉成一条竖条。
+    expect(textBox!.height).toBeLessThan(tokBox!.height - 16)
+  }).toPass({ timeout: 3000 })
+  // 所在的小框放得下时，胶囊留在框内、不压边线。
+  const inside = await chip.evaluate((element) => {
+    const frame = element.closest('[data-gloss-frame]')?.getBoundingClientRect()
+    const box = element.getBoundingClientRect()
+    if (!frame || box.width > frame.width - 16) return true
+    return box.left >= frame.left + 7 && box.right <= frame.right - 7
+  })
+  expect(inside, '胶囊不应压住所在小框的边线').toBe(true)
+  await expectNoOverflow(page)
 }
 
 type Hooks = {
@@ -179,7 +217,7 @@ for (const viewport of VIEWPORTS) {
       // 首页：一眼知道学什么、点哪里。
       await expect(page.getByRole('heading', { level: 1 })).toContainText('日语只读课')
       await expect(page.getByRole('heading', { level: 1 })).toContainText('60 课看懂生肉')
-      await expect(page.getByTestId('progress-line')).toContainText('已掌握核心项 0 / 360')
+      await expect(page.getByTestId('progress-line')).toContainText('已学 0 / 60 课')
       await expect(page.getByTestId('progress-line')).toContainText('日常日推覆盖率 30%')
       await expect(page.getByTestId('hero')).toContainText('第 1 课')
       await expect(page.getByTestId('hero')).toContainText(`《${SYLLABUS[0].title}》`)
@@ -205,6 +243,13 @@ for (const viewport of VIEWPORTS) {
           return true
         },
         onStory: async () => {
+          // 门牌框里的词、便条里的单字词：只高亮原词，释义是一枚不出屏、不被裁切的独立小胶囊。
+          for (const word of ['山田荘', '李', '大家']) {
+            const tok = page.locator('[data-step="story"] [data-tok]', { hasText: word }).first()
+            await tok.click()
+            await expectTidyGloss(page, tok)
+            await tok.click()
+          }
           const token = page.locator('[data-step="story"] [data-tok]', { hasText: '部屋' }).first()
           await token.click()
           await expect(token.locator('[data-gloss]')).toContainText('房间')
@@ -246,8 +291,8 @@ for (const viewport of VIEWPORTS) {
       await expect(page.getByTestId('lesson-1')).toHaveAttribute('data-state', 'done')
       await expect(page.getByTestId('lesson-3')).toHaveAttribute('data-state', 'next')
       const line = await page.getByTestId('progress-line').innerText()
-      const [, points, cover] = line.match(/核心项\s*(\d+)\s*\/\s*360.*覆盖率\s*(\d+)%/s) ?? []
-      expect(Number(points)).toBeGreaterThanOrEqual(11)
+      const [, lessons, cover] = line.match(/已学\s*(\d+)\s*\/\s*60\s*课.*覆盖率\s*(\d+)%/s) ?? []
+      expect(Number(lessons)).toBe(2)
       expect(Number(cover)).toBeGreaterThan(30)
 
       // 复习已学词：只有学过的东西，没有数字任务。
@@ -348,7 +393,7 @@ for (const viewport of VIEWPORTS) {
       await expect(page).toHaveURL(/\/read$/)
       await expect(page.getByTestId('lesson-15')).toHaveAttribute('data-state', 'done')
       await expect(page.getByTestId('hero')).toContainText('前 15 课已全部学完')
-      await expect(page.getByTestId('progress-line')).toContainText('已掌握核心项 90 / 360')
+      await expect(page.getByTestId('progress-line')).toContainText('已学 15 / 60 课')
 
       // 夜间模式：护眼底色，刷新后仍然保持。
       const root = page.locator('[data-theme]')
@@ -422,6 +467,12 @@ test('旧 /lens 已移除，首页主按钮进入 /read', async ({ page }) => {
   await page.goto('/lens')
   await expect(page).toHaveURL(/\/$/)
   await expect(page.getByText('生肉透镜')).toHaveCount(0)
+  // 顶栏按钮和 Hero 主按钮都进 /read。
+  await expect(page.getByRole('banner').getByRole('link', { name: '开始学习' })).toHaveAttribute('href', '/read')
+  await expect(page.getByRole('link', { name: '开始 60 课只读课' })).toHaveAttribute('href', '/read')
+  await page.getByRole('banner').getByRole('link', { name: '开始学习' }).click()
+  await expect(page).toHaveURL(/\/read$/)
+  await page.goBack()
   await page.getByRole('link', { name: '开始 60 课只读课' }).click()
   await expect(page).toHaveURL(/\/read$/)
   await expect(page.getByRole('heading', { level: 1 })).toContainText('日语只读课')
@@ -461,17 +512,30 @@ test('温故组装：默认是上一集回顾；有薄弱项时最多换进 5 �
   }
 })
 
-test('进度数字：全部学完且无薄弱项时为 360 分、覆盖率 92%', () => {
+test('进度数字：已学课数与覆盖率', () => {
   const all = emptyProgress()
   for (const lesson of SYLLABUS) all.done[lesson.n] = { at: 0, times: 1 }
-  expect(masteredPoints(all)).toBe(360)
+  expect(lessonsDone(all)).toBe(60)
   expect(coverage(all)).toBe(92)
-  expect(masteredPoints(emptyProgress())).toBe(0)
+  expect(lessonsDone(emptyProgress())).toBe(0)
   expect(coverage(emptyProgress())).toBe(30)
 
   const one = emptyProgress()
   one.done[1] = { at: 0, times: 1 }
-  expect(masteredPoints(one)).toBe(6)
-  one.items['w.oya'] = { wrong: 1, right: 0, taps: 0, debt: 2 }
-  expect(masteredPoints(one), '还在补漏的条目不算掌握').toBeLessThan(6)
+  expect(lessonsDone(one)).toBe(1)
+  const clean = coverage(one)
+  for (const item of SYLLABUS[0].items) one.items[item.id] = { wrong: 1, right: 0, taps: 0, debt: 2 }
+  expect(coverage(one), '还在补漏的条目不计入覆盖率').toBeLessThan(clean)
+  expect(lessonsDone(one)).toBe(1)
+})
+
+test('课程数据：安い 是需要单独教的假朋友，不在可猜词表里', () => {
+  expect(LEXICON['安い']).toBeUndefined()
+  const item = ITEM_BY_ID['w.yasui']
+  expect(item.kind).toBe('falseFriend')
+  expect(item.lesson).toBeGreaterThan(15)
+  // 前 15 课正文里一处都不能出现。
+  const text = JSON.stringify(LESSONS)
+  expect(text).not.toContain('安い')
+  expect(text).not.toContain('安く')
 })

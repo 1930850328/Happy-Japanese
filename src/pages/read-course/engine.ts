@@ -1,4 +1,4 @@
-import { ALL_ITEMS, ITEM_BY_ID, LESSONS, PLAYABLE_LESSONS, SYLLABUS, TOTAL_POINTS, lessonContent } from '../../data/read-course'
+import { ALL_ITEMS, ITEM_BY_ID, LESSONS, PLAYABLE_LESSONS, SYLLABUS, lessonContent } from '../../data/read-course'
 import type { Card, Check, Line, SyllabusItem } from '../../data/read-course'
 import type { ReadProgress } from './store'
 
@@ -28,9 +28,9 @@ export function masteredItems(progress: ReadProgress): SyllabusItem[] {
   return ALL_ITEMS.filter((item) => isMastered(item, progress))
 }
 
-/** 已掌握核心项（按负荷计，满分 360）。 */
-export function masteredPoints(progress: ReadProgress): number {
-  return Math.floor(masteredItems(progress).reduce((sum, item) => sum + item.pts, 0))
+/** 已经学完的课数。 */
+export function lessonsDone(progress: ReadProgress): number {
+  return SYLLABUS.filter((lesson) => progress.done[lesson.n]).length
 }
 
 export function coverageOf(items: SyllabusItem[]): number {
@@ -46,8 +46,6 @@ export function coverage(progress: ReadProgress): number {
 export function coverageThrough(n: number): number {
   return coverageOf(ALL_ITEMS.filter((item) => item.lesson <= n))
 }
-
-export { TOTAL_POINTS }
 
 export function nextLesson(progress: ReadProgress): number | null {
   for (let n = 1; n <= PLAYABLE_LESSONS; n += 1) if (!progress.done[n]) return n

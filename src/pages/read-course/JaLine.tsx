@@ -73,26 +73,38 @@ export function JaLine({ ja, focus, track = true, size = 'body', className }: Ja
   )
 }
 
+/** 胶囊离屏幕边缘、离所在小框边线至少留这么多。 */
+const EDGE = 12
+const FRAME_PAD = 8
+
 function Tok({ token, open, focused, onToggle }: { token: Token; open: boolean; focused: boolean; onToggle: () => void }) {
   const glossRef = useRef<HTMLSpanElement>(null)
 
-  // 释义浮在词的正下方；贴近屏幕边缘时往里挪，保证不被裁掉。
+  // 释义胶囊默认落在词的正下方。
+  // 词在门牌、气泡这类小框里：胶囊放得下就留在框内，不压边线；放不下就整体浮在上层，只保证不出屏幕。
   useLayoutEffect(() => {
     const gloss = glossRef.current
     if (!open || !gloss) return
     gloss.style.setProperty('--shift', '0px')
     const rect = gloss.getBoundingClientRect()
-    const margin = 12
-    const width = document.documentElement.clientWidth
+    let min = EDGE
+    let max = document.documentElement.clientWidth - EDGE
+    const frame = gloss.closest('[data-gloss-frame]')?.getBoundingClientRect()
+    if (frame && rect.width <= frame.width - FRAME_PAD * 2) {
+      min = Math.max(min, frame.left + FRAME_PAD)
+      max = Math.min(max, frame.right - FRAME_PAD)
+    }
     let shift = 0
-    if (rect.left < margin) shift = margin - rect.left
-    else if (rect.right > width - margin) shift = width - margin - rect.right
-    gloss.style.setProperty('--shift', `${shift}px`)
+    if (rect.left < min) shift = min - rect.left
+    else if (rect.right > max) shift = max - rect.right
+    gloss.style.setProperty('--shift', `${Math.round(shift)}px`)
   }, [open])
 
   return (
     <button type="button" className={s.tok} data-tok data-open={open || undefined} data-focus={focused || undefined} aria-expanded={open} onClick={onToggle}>
-      {token.s}
+      <span className={s.tokText} data-tok-text>
+        {token.s}
+      </span>
       {open ? (
         <span ref={glossRef} className={s.gloss} data-gloss lang="zh-CN">
           <span className={s.glossText}>{token.gloss}</span>

@@ -94,7 +94,7 @@ export function StepCards({ lesson, onFinish }: { lesson: LessonContent; onFinis
         {phase === 'guess' ? (
           <>
             <p className={s.cardPrompt}>划线的地方是今天的新东西。先猜猜这句话的意思：</p>
-            <p className={s.cardSentence}>
+            <p className={s.cardSentence} data-gloss-frame>
               <JaLine ja={card.guess.ja} focus={card.item} size="big" track={false} />
             </p>
             <button type="button" className={s.primary} onClick={() => setPhase('reveal')} data-testid="reveal">
@@ -129,7 +129,7 @@ export function StepCards({ lesson, onFinish }: { lesson: LessonContent; onFinis
               </ul>
             ) : null}
             {card.hook ? <p className={s.hook}>{card.hook}</p> : null}
-            <div className={s.revealSentence}>
+            <div className={s.revealSentence} data-gloss-frame>
               <p>
                 <JaLine ja={card.guess.ja} focus={card.item} track={false} />
               </p>

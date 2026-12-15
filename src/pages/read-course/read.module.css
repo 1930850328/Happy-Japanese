@@ -17,6 +17,8 @@
   --warn: #9a5a1f;
   --warn-soft: #f8eddc;
   --shadow: 0 1px 2px rgba(60, 45, 20, 0.05), 0 8px 24px rgba(60, 45, 20, 0.06);
+  --chip: #fffdf9;
+  --chip-shadow: 0 1px 2px rgba(60, 45, 20, 0.08), 0 4px 12px rgba(60, 45, 20, 0.1);
   --ja: 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic', 'Noto Sans CJK JP', sans-serif;
   --zh: 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
 
@@ -48,6 +50,8 @@
   --warn: #e2a968;
   --warn-soft: #362b1c;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+  --chip: #2c2925;
+  --chip-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 12px rgba(0, 0, 0, 0.35);
 }
 
 .root button,
@@ -617,9 +621,8 @@ a.lessonRow:hover {
   position: relative;
   display: inline-block;
   margin: 0;
-  padding: 0 1px;
+  padding: 0;
   border: 0;
-  border-radius: 6px;
   background: none;
   font: inherit;
   letter-spacing: inherit;
@@ -628,14 +631,21 @@ a.lessonRow:hover {
   white-space: nowrap;
   cursor: pointer;
   vertical-align: top;
+}
+
+/* 高亮只落在原词本身，不跟着下面撑出来的空一起拉长。 */
+.tokText {
+  padding: 1px 1px 2px;
+  border-radius: 6px;
   transition: background 0.15s ease;
 }
 
-.tok:active {
-  background: var(--accent-soft);
+/* 半透明的强调色：落在白底、便条、粉色气泡上都看得出来。 */
+.tok:active .tokText {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
 }
 
-.tok[data-focus] {
+.tok[data-focus] .tokText {
   text-decoration: underline;
   text-decoration-color: var(--accent);
   text-decoration-thickness: 3px;
@@ -643,31 +653,54 @@ a.lessonRow:hover {
   color: var(--accent);
 }
 
-/* 点开：这个词下面撑出一行的空，释义就落在行与行之间。 */
+/* 点开：这个词下面撑出一行的空，释义胶囊就落在行与行之间。 */
 .tok[data-open] {
-  padding-bottom: 26px;
-  background: var(--accent-soft);
+  padding-bottom: 30px;
+}
+
+.tok[data-open] .tokText {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
 }
 
 .gloss {
   position: absolute;
+  z-index: 3;
   left: 50%;
   bottom: 3px;
   display: inline-flex;
   align-items: baseline;
   gap: 6px;
-  padding: 0 4px;
+  padding: 3px 11px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: var(--chip);
+  box-shadow: var(--chip-shadow);
   transform: translateX(calc(-50% + var(--shift, 0px)));
   font-family: var(--zh);
   font-size: 13px;
   font-weight: 500;
   letter-spacing: 0;
-  line-height: 20px;
+  line-height: 18px;
   white-space: nowrap;
-  color: var(--accent);
+  color: var(--ink);
   text-decoration: none;
   pointer-events: none;
   animation: glossIn 0.16s ease both;
+}
+
+/* 小尖角始终指着原词，胶囊为了避让挪了位置也一样。 */
+.gloss::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: clamp(13px, calc(50% - var(--shift, 0px)), calc(100% - 13px));
+  width: 7px;
+  height: 7px;
+  border-top: 1px solid var(--line-2);
+  border-left: 1px solid var(--line-2);
+  border-top-left-radius: 2px;
+  background: var(--chip);
+  transform: translateX(-50%) rotate(45deg);
 }
 
 @keyframes glossIn {
@@ -1066,6 +1099,7 @@ a.lessonRow:hover {
 .plate {
   display: grid;
   justify-items: center;
+  min-width: 148px;
   padding: 6px 18px;
   border: 2px solid var(--ink);
   border-radius: 4px;
