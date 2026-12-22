@@ -9,10 +9,12 @@
   ],
   "scripts": {
     "dev": "vite",
-    "build": "node ./scripts/verify-read-course.mjs && tsc -b && vite build",
+    "build:content": "node ./scripts/build-content.mjs",
+    "build": "node ./scripts/build-content.mjs && node ./scripts/verify-read-course.mjs && tsc -b && vite build",
     "verify:read-course": "node ./scripts/verify-read-course.mjs",
     "lint": "eslint .",
     "test:e2e": "playwright test",
+    "test:study-engine": "node --test ./scripts/test-study-engine.mjs",
     "test:song-analysis": "node --test server/test/*.test.mjs",
     "preview": "vite preview",
     "prepare:content": "node ./scripts/prepare-content.mjs",

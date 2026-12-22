@@ -1,0 +1,42 @@
+import type { Exercise } from '../../engine/index.ts'
+import type { AnswerInput } from '../../hooks/useStudyStore.ts'
+import { KanaChoice } from './KanaChoice.tsx'
+import { KanaConfusableDuel } from './KanaConfusableDuel.tsx'
+import { KanaFontHunt } from './KanaFontHunt.tsx'
+import { KanaIntro } from './KanaIntro.tsx'
+import { KanaRomajiInput } from './KanaRomajiInput.tsx'
+import { KanaWordFill } from './KanaWordFill.tsx'
+import { KanaWordSprint } from './KanaWordSprint.tsx'
+import { ReadingGuided } from './ReadingGuided.tsx'
+import { ReadingSpotCheck } from './ReadingSpotCheck.tsx'
+import { SkeletonContrast } from './SkeletonContrast.tsx'
+import { SkeletonEvidence } from './SkeletonEvidence.tsx'
+import { SkeletonTrapJudge } from './SkeletonTrapJudge.tsx'
+import { VocabFalseFriendTrap } from './VocabFalseFriendTrap.tsx'
+import { VocabHiraganaRecall } from './VocabHiraganaRecall.tsx'
+import { VocabKatakanaDecode } from './VocabKatakanaDecode.tsx'
+
+/** 题型 → 组件。引擎新增题型而这里没接上时，类型检查会直接报错。 */
+export function ExerciseView({ exercise, ...rest }: { exercise: Exercise; onAnswer: (answer: AnswerInput) => void; onNext: () => void }) {
+  switch (exercise.kind) {
+    case 'kana_intro': return <KanaIntro exercise={exercise} {...rest} />
+    case 'kana_choice': return <KanaChoice exercise={exercise} {...rest} />
+    case 'kana_font_hunt': return <KanaFontHunt exercise={exercise} {...rest} />
+    case 'kana_confusable_duel': return <KanaConfusableDuel exercise={exercise} {...rest} />
+    case 'kana_word_fill': return <KanaWordFill exercise={exercise} {...rest} />
+    case 'kana_romaji_input': return <KanaRomajiInput exercise={exercise} {...rest} />
+    case 'kana_word_sprint': return <KanaWordSprint exercise={exercise} {...rest} />
+    case 'skeleton_contrast': return <SkeletonContrast exercise={exercise} {...rest} />
+    case 'skeleton_evidence': return <SkeletonEvidence exercise={exercise} {...rest} />
+    case 'skeleton_trap_judge': return <SkeletonTrapJudge exercise={exercise} {...rest} />
+    case 'vocab_hiragana_recall': return <VocabHiraganaRecall exercise={exercise} {...rest} />
+    case 'vocab_katakana_decode': return <VocabKatakanaDecode exercise={exercise} {...rest} />
+    case 'vocab_false_friend_trap': return <VocabFalseFriendTrap exercise={exercise} {...rest} />
+    case 'reading_guided': return <ReadingGuided exercise={exercise} {...rest} />
+    case 'reading_spot_check': return <ReadingSpotCheck exercise={exercise} {...rest} />
+    default: {
+      const missing: never = exercise
+      return missing
+    }
+  }
+}

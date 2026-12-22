@@ -1,0 +1,99 @@
+{
+  "content_hash": "016ae8456f95b506",
+  "counts": {
+    "kana_groups": 22,
+    "kana": 234,
+    "kana_words": 795,
+    "kana_confusables": 93,
+    "kana_rules": 13,
+    "skeleton": 102,
+    "skeleton_sentences": 306,
+    "vocab": 1418,
+    "reading": 72,
+    "sources": 8
+  },
+  "kana_by_category": {
+    "base": 92,
+    "dakuon": 40,
+    "handakuon": 10,
+    "sokuon": 2,
+    "chouon": 1,
+    "youon": 66,
+    "gairaion": 23
+  },
+  "kana_by_tier": {
+    "core": 191,
+    "rare": 43
+  },
+  "kana_words_by_group": {
+    "h01": 55,
+    "h02": 24,
+    "h03": 42,
+    "h04": 30,
+    "h05": 52,
+    "h06": 50,
+    "h07": 60,
+    "h08": 46,
+    "h09": 34,
+    "h10": 50,
+    "h11": 37,
+    "k01": 15,
+    "k02": 20,
+    "k03": 24,
+    "k04": 23,
+    "k05": 34,
+    "k06": 24,
+    "k07": 31,
+    "k08": 35,
+    "k09": 30,
+    "k10": 35,
+    "k11": 44
+  },
+  "kana_words_by_type": {
+    "pure_kana": 352,
+    "kanji_kana": 129,
+    "loanword": 286,
+    "kana_native": 28
+  },
+  "skeleton_by_category": {
+    "particle": 20,
+    "ending": 60,
+    "contraction": 11,
+    "modifier": 11
+  },
+  "skeleton_trap_sentences": 131,
+  "vocab_by_batch": {
+    "1": 142,
+    "2": 142,
+    "3": 142,
+    "4": 142,
+    "5": 141,
+    "6": 142,
+    "7": 142,
+    "8": 142,
+    "9": 142,
+    "10": 141
+  },
+  "vocab_by_category": {
+    "hiragana_word": 533,
+    "katakana_word": 517,
+    "kanji_false_friend": 233,
+    "kana_written_kanji": 135
+  },
+  "vocab_with_example": 1418,
+  "reading_by_level": {
+    "1": 18,
+    "2": 18,
+    "3": 17,
+    "4": 19
+  },
+  "reading_by_genre": {
+    "sign": 15,
+    "chat": 14,
+    "tweet": 13,
+    "manga": 12,
+    "game": 9,
+    "short_essay": 9
+  },
+  "reading_with_modifier_fold": 30
+}

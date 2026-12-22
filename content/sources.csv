@@ -1,0 +1,9 @@
+id,name,genre,commercial_ok,license_condition,recommended_level,url
+src_aozora,青空文庫,short_essay,yes,仅限「著作権の切れている作品」（著作权已过期的作品）：有偿、无偿均可自由复制、再分发和改编；译作要同时确认译者的著作权也已过期,4,https://www.aozora.gr.jp/guide/kijyunn.html
+src_blackjack,ブラックジャックによろしく（佐藤秀峰）,manga,yes,可商用、可翻案、无需事先许可；须标明「ブラックジャックによろしく 佐藤秀峰」，公开后 1 个月内邮件报备；禁止直接复制纸书版面，电子书店上架另有限制,3,https://densho810.com/free/
+src_wikinews,ウィキニュース日本語版,short_essay,yes,CC BY 4.0：注明出处和许可链接，标明是否修改,4,https://ja.wikinews.org/
+src_wikipedia,ウィキペディア日本語版,short_essay,yes,CC BY-SA 4.0：注明出处；改编后的内容必须以相同许可发布,4,https://ja.wikipedia.org/
+src_wikivoyage,ウィキボヤージュ日本語版,sign,yes,CC BY-SA 4.0：注明出处；改编后的内容必须以相同许可发布,3,https://ja.wikivoyage.org/
+src_jma,気象庁ホームページ,sign,yes,公共データ利用規約（第1.0版）：注明出处；编辑加工须另行说明，不得冒充官方发布；页面标有第三方权利的内容除外,3,https://www.jma.go.jp/jma/kishou/info/coment.html
+src_tatoeba,Tatoeba,chat,yes,文本例句默认 CC BY 2.0 FR：须署例句作者名并附许可；录音许可另计，不在此范围；例句质量不一，采用前要人工审校,1,https://tatoeba.org/en/terms_of_use
+src_globalvoices,Global Voices 日本語,short_essay,yes,CC BY 3.0：注明原作者、译者和出处并链接原文；第三方图片和引文除外,4,https://jp.globalvoices.org/about/
