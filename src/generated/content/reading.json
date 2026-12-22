@@ -1,0 +1,1324 @@
+{
+  "passages": [
+    {
+      "id": "rd_101",
+      "level": 1,
+      "genre": "sign",
+      "title_zh": "电梯故障",
+      "ja": "このエレベーターは使えません。階段を使ってください。",
+      "restored_ja": "",
+      "modifier_fold_target": [],
+      "zh": "本电梯不能使用。请走楼梯。",
+      "check_question_zh": "电梯能坐吗？",
+      "check_answer_zh": "不能，要走楼梯",
+      "check_evidence_span": "使えません",
+      "min_kana_group_id": "k10",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_102",
+      "level": 1,
+      "genre": "sign",
+      "title_zh": "公园告示",
+      "ja": "ここでボールを投げないでください。",
+      "restored_ja": "",
+      "modifier_fold_target": [],
+      "zh": "请不要在这里扔球。",
+      "check_question_zh": "可以在这里玩球吗？",
+      "check_answer_zh": "不可以",
+      "check_evidence_span": "投げないで",
+      "min_kana_group_id": "k09",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_103",
+      "level": 1,
+      "genre": "sign",
+      "title_zh": "店门口的牌子",
+      "ja": "本日休み。明日は十時から開きます。",
+      "restored_ja": "",
+      "modifier_fold_target": [],
+      "zh": "今天休息。明天十点开门。",
+      "check_question_zh": "今天能进店吗？",
+      "check_answer_zh": "不能，今天休息",
+      "check_evidence_span": "本日休み",
+      "min_kana_group_id": "h07",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_104",
+      "level": 1,
+      "genre": "sign",
+      "title_zh": "小心地滑",
+      "ja": "床がぬれています。気をつけてください。",
+      "restored_ja": "",
+      "modifier_fold_target": [],
+      "zh": "地板是湿的。请小心。",
+      "check_question_zh": "要小心什么？",
+      "check_answer_zh": "地板湿，会滑",
+      "check_evidence_span": "床がぬれています",
+      "min_kana_group_id": "h10",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_105",
+      "level": 1,
+      "genre": "sign",
+      "title_zh": "垃圾告示",
+      "ja": "ごみはここに捨てるな。家に持って帰れ。",
+      "restored_ja": "",
+      "modifier_fold_target": [],
+      "zh": "垃圾不许扔在这里。带回家去。",
+      "check_question_zh": "垃圾可以扔在这里吗？",
+      "check_answer_zh": "不可以，要带回家",
+      "check_evidence_span": "捨てるな",
+      "min_kana_group_id": "h07",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_106",
+      "level": 1,
+      "genre": "chat",
+      "title_zh": "到哪儿了",
+      "ja": "A：今どこ？／B：まだ家にいる。／A：早く来て！",
+      "restored_ja": "",
+      "modifier_fold_target": [],
+      "zh": "A：你现在在哪儿？／B：还在家。／A：快来！",
+      "check_question_zh": "B 出门了吗？",
+      "check_answer_zh": "还没出门",
+      "check_evidence_span": "まだ家にいる",
+      "min_kana_group_id": "h05",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_107",
+      "level": 1,
+      "genre": "chat",
+      "title_zh": "吃饭了吗",
+      "ja": "A：ごはん食べた？／B：まだ。何か食べたい。／A：じゃあ、行こう。",
+      "restored_ja": "A：ごはんを食べた？／B：まだ。何か食べたい。／A：では、行こう。",
+      "modifier_fold_target": [],
+      "zh": "A：吃饭了吗？／B：还没。想吃点什么。／A：那走吧。",
+      "check_question_zh": "B 吃过饭了吗？",
+      "check_answer_zh": "还没吃",
+      "check_evidence_span": "まだ。",
+      "min_kana_group_id": "h11",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_108",
+      "level": 1,
+      "genre": "chat",
+      "title_zh": "谁的伞",
+      "ja": "A：これ、だれの傘？／B：私のじゃない。兄の傘だよ。",
+      "restored_ja": "A：これは、だれの傘？／B：私のではない。兄の傘だよ。",
+      "modifier_fold_target": [],
+      "zh": "A：这是谁的伞？／B：不是我的。是我哥哥的伞。",
+      "check_question_zh": "伞是谁的？",
+      "check_answer_zh": "B 的哥哥的",
+      "check_evidence_span": "兄の傘だよ",
+      "min_kana_group_id": "h11",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_109",
+      "level": 1,
+      "genre": "tweet",
+      "title_zh": "猫的早晨",
+      "ja": "朝から猫がうるさい。まだ五時なのに。",
+      "restored_ja": "",
+      "modifier_fold_target": [],
+      "zh": "猫从一早就吵。明明才五点。",
+      "check_question_zh": "说话人觉得五点早吗？",
+      "check_answer_zh": "觉得太早，有点不满",
+      "check_evidence_span": "まだ五時なのに",
+      "min_kana_group_id": "h05",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_110",
+      "level": 1,
+      "genre": "tweet",
+      "title_zh": "只有水",
+      "ja": "冷蔵庫を開けた。水しかない。",
+      "restored_ja": "",
+      "modifier_fold_target": [],
+      "zh": "打开了冰箱。只有水。",
+      "check_question_zh": "冰箱里什么都没有吗？",
+      "check_answer_zh": "有水，但只有水",
+      "check_evidence_span": "水しかない",
+      "min_kana_group_id": "h09",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_111",
+      "level": 1,
+      "genre": "tweet",
+      "title_zh": "便宜的寿司",
+      "ja": "この寿司、安いのにすごくうまい！",
+      "restored_ja": "",
+      "modifier_fold_target": [],
+      "zh": "这寿司明明便宜却超好吃！",
+      "check_question_zh": "寿司好吃吗？",
+      "check_answer_zh": "非常好吃",
+      "check_evidence_span": "すごくうまい",
+      "min_kana_group_id": "h05",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_112",
+      "level": 1,
+      "genre": "tweet",
+      "title_zh": "下雨天",
+      "ja": "雨だから家で映画を見る。",
+      "restored_ja": "",
+      "modifier_fold_target": [],
+      "zh": "因为下雨，在家看电影。",
+      "check_question_zh": "为什么在家看电影？",
+      "check_answer_zh": "因为下雨",
+      "check_evidence_span": "雨だから",
+      "min_kana_group_id": "h09",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_113",
+      "level": 1,
+      "genre": "manga",
+      "title_zh": "快逃",
+      "ja": "「後ろを見るな！逃げろ！」／「え、何？」",
+      "restored_ja": "",
+      "modifier_fold_target": [],
+      "zh": "「不要看后面！快逃！」／「欸，什么？」",
+      "check_question_zh": "可以回头看吗？",
+      "check_answer_zh": "不可以，要快逃",
+      "check_evidence_span": "見るな",
+      "min_kana_group_id": "h09",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_114",
+      "level": 1,
+      "genre": "manga",
+      "title_zh": "我不走",
+      "ja": "「先に行って。」／「いやだ。私は行かない。」",
+      "restored_ja": "",
+      "modifier_fold_target": [],
+      "zh": "「你先走。」／「不要。我不走。」",
+      "check_question_zh": "后说话的人会先走吗？",
+      "check_answer_zh": "不走",
+      "check_evidence_span": "行かない",
+      "min_kana_group_id": "h08",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_115",
+      "level": 1,
+      "genre": "manga",
+      "title_zh": "谁吃了蛋糕",
+      "ja": "「私のケーキがない！」／「兄ちゃんが食べた。」",
+      "restored_ja": "",
+      "modifier_fold_target": [],
+      "zh": "「我的蛋糕没了！」／「哥哥吃了。」",
+      "check_question_zh": "蛋糕是谁吃的？",
+      "check_answer_zh": "哥哥",
+      "check_evidence_span": "兄ちゃんが食べた",
+      "min_kana_group_id": "k08",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_116",
+      "level": 1,
+      "genre": "game",
+      "title_zh": "打开宝箱",
+      "ja": "宝箱を開けた！／でも、中には何もなかった。",
+      "restored_ja": "",
+      "modifier_fold_target": [],
+      "zh": "打开了宝箱！／但是，里面什么也没有。",
+      "check_question_zh": "得到宝物了吗？",
+      "check_answer_zh": "没有，是空的",
+      "check_evidence_span": "何もなかった",
+      "min_kana_group_id": "h09",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_117",
+      "level": 1,
+      "genre": "game",
+      "title_zh": "村民的话",
+      "ja": "森へ行くな。夜は危ないぞ。",
+      "restored_ja": "",
+      "modifier_fold_target": [],
+      "zh": "不许去森林。晚上很危险啊。",
+      "check_question_zh": "村民让你去森林吗？",
+      "check_answer_zh": "不让去",
+      "check_evidence_span": "行くな",
+      "min_kana_group_id": "h10",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_118",
+      "level": 1,
+      "genre": "short_essay",
+      "title_zh": "我家的狗",
+      "ja": "うちには犬がいます。名前はシロです。でも、色は黒いです。",
+      "restored_ja": "",
+      "modifier_fold_target": [],
+      "zh": "我家有狗。名字叫小白。但是颜色是黑的。",
+      "check_question_zh": "狗是什么颜色？",
+      "check_answer_zh": "黑色",
+      "check_evidence_span": "色は黒いです",
+      "min_kana_group_id": "k06",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_201",
+      "level": 2,
+      "genre": "sign",
+      "title_zh": "图书馆须知",
+      "ja": "図書館の中で電話をしてはいけません。飲み物は飲んでもいいですが、食べ物は食べられません。",
+      "restored_ja": "",
+      "modifier_fold_target": [],
+      "zh": "图书馆里不可以打电话。可以喝饮料，但不能吃东西。",
+      "check_question_zh": "在图书馆里可以喝水吗？",
+      "check_answer_zh": "可以，但不能吃东西",
+      "check_evidence_span": "飲んでもいいです",
+      "min_kana_group_id": "h10",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_202",
+      "level": 2,
+      "genre": "sign",
+      "title_zh": "晚点通知",
+      "ja": "雪のため、電車が三十分遅れています。急ぐ方はバスを使ってください。",
+      "restored_ja": "",
+      "modifier_fold_target": [],
+      "zh": "因为下雪，电车晚点三十分钟。赶时间的乘客请坐公交。",
+      "check_question_zh": "电车为什么晚点？",
+      "check_answer_zh": "因为下雪",
+      "check_evidence_span": "雪のため",
+      "min_kana_group_id": "k01",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_203",
+      "level": 2,
+      "genre": "sign",
+      "title_zh": "打折海报",
+      "ja": "今日買った物は、返すことができません。サイズをよく見てから買ってください。",
+      "restored_ja": "",
+      "modifier_fold_target": [
+        {
+          "phrase": "今日買った物",
+          "head": "物"
+        }
+      ],
+      "zh": "今天买的东西不能退。请看好尺寸再买。",
+      "check_question_zh": "买错尺寸可以退吗？",
+      "check_answer_zh": "不能退",
+      "check_evidence_span": "返すことができません",
+      "min_kana_group_id": "k07",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_204",
+      "level": 2,
+      "genre": "sign",
+      "title_zh": "请勿喂食",
+      "ja": "公園にいる猫に食べ物をあげないでください。病気になることがあります。",
+      "restored_ja": "",
+      "modifier_fold_target": [
+        {
+          "phrase": "公園にいる猫",
+          "head": "猫"
+        }
+      ],
+      "zh": "请不要给公园里的猫喂食。它们可能会生病。",
+      "check_question_zh": "可以喂猫吗？",
+      "check_answer_zh": "不可以，猫可能会生病",
+      "check_evidence_span": "あげないで",
+      "min_kana_group_id": "h10",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_205",
+      "level": 2,
+      "genre": "chat",
+      "title_zh": "忘带钱包",
+      "ja": "A：やばい、財布忘れちゃった。／B：大丈夫、貸してあげるよ。／A：ありがとう！明日返すね。",
+      "restored_ja": "A：まずい、財布を忘れてしまった。／B：大丈夫、貸してあげるよ。／A：ありがとう！明日返すね。",
+      "modifier_fold_target": [],
+      "zh": "A：糟了，忘带钱包了。／B：没事，我借你。／A：谢谢！明天还你。",
+      "check_question_zh": "谁借钱给谁？",
+      "check_answer_zh": "B 借给 A",
+      "check_evidence_span": "貸してあげるよ",
+      "min_kana_group_id": "h11",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_206",
+      "level": 2,
+      "genre": "chat",
+      "title_zh": "妈妈的消息",
+      "ja": "母：もう帰ってる？／娘：まだ学校。友達を待ってるの。／母：雨が降りそうだから、早く帰りなさい。",
+      "restored_ja": "母：もう帰っている？／娘：まだ学校。友達を待っているの。／母：雨が降りそうだから、早く帰りなさい。",
+      "modifier_fold_target": [],
+      "zh": "妈妈：已经回家了吗？／女儿：还在学校。在等朋友。／妈妈：看样子要下雨，早点回家。",
+      "check_question_zh": "现在下雨了吗？",
+      "check_answer_zh": "还没，只是看着要下",
+      "check_evidence_span": "雨が降りそうだから",
+      "min_kana_group_id": "h09",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_207",
+      "level": 2,
+      "genre": "chat",
+      "title_zh": "谁打了谁",
+      "ja": "A：弟が泣いてるけど、どうしたの？／B：友達に叩かれたんだって。／A：え、かわいそう。",
+      "restored_ja": "A：弟が泣いているけれど、どうしたの？／B：友達に叩かれたのだそうだ。／A：え、かわいそう。",
+      "modifier_fold_target": [],
+      "zh": "A：弟弟在哭，怎么了？／B：说是被朋友打了。／A：啊，好可怜。",
+      "check_question_zh": "谁挨打了？",
+      "check_answer_zh": "弟弟",
+      "check_evidence_span": "叩かれた",
+      "min_kana_group_id": "h08",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_208",
+      "level": 2,
+      "genre": "chat",
+      "title_zh": "约时间",
+      "ja": "A：土曜、映画行かない？／B：行きたいけど、バイトがある。日曜なら行けるよ。／A：じゃあ、日曜の二時に駅で。",
+      "restored_ja": "A：土曜、映画に行かない？／B：行きたいけれど、アルバイトがある。日曜なら行けるよ。／A：では、日曜の二時に駅で会おう。",
+      "modifier_fold_target": [],
+      "zh": "A：星期六去看电影吗？／B：想去，但是要打工。星期天的话能去。／A：那星期天两点在车站见。",
+      "check_question_zh": "最后约在哪天？",
+      "check_answer_zh": "星期天",
+      "check_evidence_span": "日曜なら行けるよ",
+      "min_kana_group_id": "k03",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_209",
+      "level": 2,
+      "genre": "tweet",
+      "title_zh": "昨天的面包",
+      "ja": "昨日駅前で買ったパンがおいしかった。明日も買いに行くつもり。",
+      "restored_ja": "",
+      "modifier_fold_target": [
+        {
+          "phrase": "昨日駅前で買ったパン",
+          "head": "パン"
+        }
+      ],
+      "zh": "昨天在车站前买的面包很好吃。打算明天再去买。",
+      "check_question_zh": "面包是在哪里买的？",
+      "check_answer_zh": "车站前",
+      "check_evidence_span": "駅前で買った",
+      "min_kana_group_id": "k01",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_210",
+      "level": 2,
+      "genre": "tweet",
+      "title_zh": "手机没电",
+      "ja": "電池が切れそう。家に着くまで誰も電話しないで。",
+      "restored_ja": "",
+      "modifier_fold_target": [],
+      "zh": "快没电了。到家之前谁都别给我打电话。",
+      "check_question_zh": "手机已经没电了吗？",
+      "check_answer_zh": "还没有，快没了",
+      "check_evidence_span": "切れそう",
+      "min_kana_group_id": "h05",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_211",
+      "level": 2,
+      "genre": "tweet",
+      "title_zh": "减肥第一天",
+      "ja": "今日からダイエットする。でも、母が作ったケーキを食べてしまった。明日から頑張る。",
+      "restored_ja": "",
+      "modifier_fold_target": [
+        {
+          "phrase": "母が作ったケーキ",
+          "head": "ケーキ"
+        }
+      ],
+      "zh": "今天开始减肥。但是把妈妈做的蛋糕吃掉了。明天开始努力。",
+      "check_question_zh": "减肥第一天成功了吗？",
+      "check_answer_zh": "没成功，吃了蛋糕",
+      "check_evidence_span": "食べてしまった",
+      "min_kana_group_id": "k08",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_212",
+      "level": 2,
+      "genre": "manga",
+      "title_zh": "真相",
+      "ja": "「窓を割ったのは君か？」／「違う！僕じゃない！」／「じゃあ、誰がやったんだ？」",
+      "restored_ja": "「窓を割ったのは君か？」／「違う！僕ではない！」／「では、誰がやったのだ？」",
+      "modifier_fold_target": [],
+      "zh": "「打破窗户的是你吗？」／「不对！不是我！」／「那是谁干的？」",
+      "check_question_zh": "他承认打破窗户了吗？",
+      "check_answer_zh": "没承认",
+      "check_evidence_span": "僕じゃない",
+      "min_kana_group_id": "h11",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_213",
+      "level": 2,
+      "genre": "manga",
+      "title_zh": "迟到",
+      "ja": "「もう八時だ！起きなきゃ！」／「お兄ちゃん、今日は日曜だよ。」／「え、寝ててもよかったの？」",
+      "restored_ja": "「もう八時だ！起きなければならない！」／「お兄ちゃん、今日は日曜だよ。」／「え、寝ていてもよかったの？」",
+      "modifier_fold_target": [],
+      "zh": "「已经八点了！得起床了！」／「哥，今天是星期天哦。」／「欸，本来可以继续睡的吗？」",
+      "check_question_zh": "哥哥今天必须早起吗？",
+      "check_answer_zh": "不必，今天是星期天",
+      "check_evidence_span": "寝ててもよかった",
+      "min_kana_group_id": "h11",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_214",
+      "level": 2,
+      "genre": "manga",
+      "title_zh": "猫咪失踪",
+      "ja": "「猫がいなくなった。」／「窓が開いてたから、外に出たのかもしれない。」／「一緒に探そう！」",
+      "restored_ja": "「猫がいなくなった。」／「窓が開いていたから、外に出たのかもしれない。」／「一緒に探そう！」",
+      "modifier_fold_target": [],
+      "zh": "「猫不见了。」／「窗户开着，也许跑到外面去了。」／「一起找吧！」",
+      "check_question_zh": "确定猫跑到外面去了吗？",
+      "check_answer_zh": "不确定，只是猜测",
+      "check_evidence_span": "かもしれない",
+      "min_kana_group_id": "h07",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_215",
+      "level": 2,
+      "genre": "game",
+      "title_zh": "旅馆老板",
+      "ja": "泊まるなら、一晩十円だ。／部屋は二階にある。／明日の朝まで休んでいけ。",
+      "restored_ja": "",
+      "modifier_fold_target": [],
+      "zh": "要住的话，一晚十元。／房间在二楼。／休息到明天早上再走吧。",
+      "check_question_zh": "房间在哪里？",
+      "check_answer_zh": "二楼",
+      "check_evidence_span": "二階にある",
+      "min_kana_group_id": "h08",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_216",
+      "level": 2,
+      "genre": "game",
+      "title_zh": "获得钥匙",
+      "ja": "古い鍵を手に入れた。／この鍵で開けられるドアは一つしかない。",
+      "restored_ja": "",
+      "modifier_fold_target": [
+        {
+          "phrase": "この鍵で開けられるドア",
+          "head": "ドア"
+        }
+      ],
+      "zh": "得到了旧钥匙。／这把钥匙能打开的门只有一扇。",
+      "check_question_zh": "这把钥匙能开几扇门？",
+      "check_answer_zh": "只有一扇",
+      "check_evidence_span": "一つしかない",
+      "min_kana_group_id": "k01",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_217",
+      "level": 2,
+      "genre": "short_essay",
+      "title_zh": "我的早晨",
+      "ja": "私は毎朝六時に起きます。顔を洗ってから、犬と散歩します。帰ったら、父が作った朝ご飯を食べます。",
+      "restored_ja": "",
+      "modifier_fold_target": [
+        {
+          "phrase": "父が作った朝ご飯",
+          "head": "朝ご飯"
+        }
+      ],
+      "zh": "我每天早上六点起床。洗脸之后和狗散步。回来后吃爸爸做的早饭。",
+      "check_question_zh": "早饭是谁做的？",
+      "check_answer_zh": "爸爸",
+      "check_evidence_span": "父が作った",
+      "min_kana_group_id": "h10",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_218",
+      "level": 2,
+      "genre": "short_essay",
+      "title_zh": "老照片",
+      "ja": "祖母の家で古い写真を見つけた。写真の中で笑っている女の子は、若い時の祖母だった。",
+      "restored_ja": "",
+      "modifier_fold_target": [
+        {
+          "phrase": "写真の中で笑っている女の子",
+          "head": "女の子"
+        }
+      ],
+      "zh": "在奶奶家找到了旧照片。照片里笑着的女孩，是年轻时的奶奶。",
+      "check_question_zh": "照片里的女孩是谁？",
+      "check_answer_zh": "年轻时的奶奶",
+      "check_evidence_span": "若い時の祖母だった",
+      "min_kana_group_id": "h09",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_301",
+      "level": 3,
+      "genre": "sign",
+      "title_zh": "台风通知",
+      "ja": "台風が近づいているため、本日の営業は午後三時までとさせていただきます。明日の営業については、朝八時にホームページでお知らせします。",
+      "restored_ja": "台風が近づいているため、今日の営業は午後三時までにします。明日の営業については、朝八時にホームページで知らせます。",
+      "modifier_fold_target": [],
+      "zh": "由于台风接近，今天营业到下午三点。明天是否营业，早上八点在网站上通知。",
+      "check_question_zh": "现在知道明天开不开门吗？",
+      "check_answer_zh": "还不知道，明早八点才通知",
+      "check_evidence_span": "朝八時にホームページでお知らせします",
+      "min_kana_group_id": "k10",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_302",
+      "level": 3,
+      "genre": "sign",
+      "title_zh": "山路警告",
+      "ja": "この先は熊が出ることがあります。一人で歩かないでください。食べ物が入った袋を置いたままにすると、熊が寄ってきます。",
+      "restored_ja": "この先は熊が出ることがあります。一人で歩かないでください。食べ物が入った袋を置いたままにすると、熊が近づいてきます。",
+      "modifier_fold_target": [
+        {
+          "phrase": "食べ物が入った袋",
+          "head": "袋"
+        }
+      ],
+      "zh": "前方可能有熊出没。请不要独自行走。如果把装有食物的袋子放着不管，熊会靠近。",
+      "check_question_zh": "什么东西会引来熊？",
+      "check_answer_zh": "放着不管的食物袋",
+      "check_evidence_span": "食べ物が入った袋を置いたままにすると",
+      "min_kana_group_id": "h10",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_303",
+      "level": 3,
+      "genre": "sign",
+      "title_zh": "搬家通知",
+      "ja": "店は来月、駅の反対側に移ります。今お持ちのポイントカードは、新しい店でもそのまま使えます。",
+      "restored_ja": "店は来月、駅の反対側に移ります。今持っているポイントカードは、新しい店でも同じように使えます。",
+      "modifier_fold_target": [
+        {
+          "phrase": "今お持ちのポイントカード",
+          "head": "ポイントカード"
+        }
+      ],
+      "zh": "本店下个月搬到车站另一侧。您现在的积分卡在新店也能照常使用。",
+      "check_question_zh": "旧积分卡作废了吗？",
+      "check_answer_zh": "没有，新店照样能用",
+      "check_evidence_span": "そのまま使えます",
+      "min_kana_group_id": "k09",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_304",
+      "level": 3,
+      "genre": "chat",
+      "title_zh": "别说出去",
+      "ja": "A：ねえ、田中が会社辞めるって聞いた？／B：え、マジで？誰が言ってたの？／A：本人。でも、まだ誰にも言っちゃダメだよ。／B：もう私に言っちゃってるじゃん。",
+      "restored_ja": "A：ねえ、田中が会社を辞めると聞いた？／B：え、本当に？誰が言っていたの？／A：本人だ。でも、まだ誰にも言ってはいけないよ。／B：もう私に言ってしまっているではないか。",
+      "modifier_fold_target": [],
+      "zh": "A：喂，听说田中要辞职了吗？／B：欸，真的？谁说的？／A：他本人。不过还不能告诉任何人哦。／B：你这不是已经告诉我了嘛。",
+      "check_question_zh": "消息是谁说的？",
+      "check_answer_zh": "田中本人",
+      "check_evidence_span": "本人。",
+      "min_kana_group_id": "k06",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_305",
+      "level": 3,
+      "genre": "chat",
+      "title_zh": "迟到的借口",
+      "ja": "A：遅い！三十分も待ってるんだけど。／B：ごめん、電車が止まっちゃってて。今着いたとこ。／A：次遅れたら、もう待たないからね。",
+      "restored_ja": "A：遅い！三十分も待っているのだけれど。／B：ごめん、電車が止まってしまっていて。今着いたところだ。／A：次に遅れたら、もう待たないからね。",
+      "modifier_fold_target": [],
+      "zh": "A：好慢！我都等了三十分钟了。／B：抱歉，电车停了。刚刚才到。／A：下次再迟到，我就不等了。",
+      "check_question_zh": "B 现在到了吗？",
+      "check_answer_zh": "刚到",
+      "check_evidence_span": "今着いたとこ",
+      "min_kana_group_id": "h11",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_306",
+      "level": 3,
+      "genre": "chat",
+      "title_zh": "借走的漫画",
+      "ja": "A：先週貸した漫画、もう読んだ？／B：読んだけど、弟に持ってかれた。／A：えー、早く返してもらってよ。／B：分かった、今夜言っとく。",
+      "restored_ja": "A：先週貸した漫画は、もう読んだ？／B：読んだけれど、弟に持っていかれた。／A：ええ、早く返してもらってよ。／B：分かった、今夜言っておく。",
+      "modifier_fold_target": [
+        {
+          "phrase": "先週貸した漫画",
+          "head": "漫画"
+        }
+      ],
+      "zh": "A：上周借你的漫画看完了吗？／B：看完了，但是被我弟拿走了。／A：啊，快让他还回来啊。／B：知道了，今晚跟他说。",
+      "check_question_zh": "漫画现在在谁手里？",
+      "check_answer_zh": "B 的弟弟手里",
+      "check_evidence_span": "弟に持ってかれた",
+      "min_kana_group_id": "k01",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_307",
+      "level": 3,
+      "genre": "chat",
+      "title_zh": "妈妈的留言",
+      "ja": "冷蔵庫にカレー入れといたから、温めて食べてね。食べ終わったお皿は洗っといて。お母さん、今日は遅くなるかも。",
+      "restored_ja": "冷蔵庫にカレーを入れておいたから、温めて食べてね。食べ終わったお皿は洗っておいて。お母さんは、今日は遅くなるかもしれない。",
+      "modifier_fold_target": [
+        {
+          "phrase": "食べ終わったお皿",
+          "head": "お皿"
+        }
+      ],
+      "zh": "我在冰箱里放了咖喱，热了吃吧。吃完的盘子洗好。妈妈今天可能晚回来。",
+      "check_question_zh": "盘子由谁洗？",
+      "check_answer_zh": "看留言的孩子",
+      "check_evidence_span": "洗っといて",
+      "min_kana_group_id": "k05",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_308",
+      "level": 3,
+      "genre": "tweet",
+      "title_zh": "加班",
+      "ja": "やっと終わった。隣で寝てる同僚を起こして帰ろうと思ったら、もう終電がなかった。",
+      "restored_ja": "やっと終わった。隣で寝ている同僚を起こして帰ろうと思ったら、もう終電がなかった。",
+      "modifier_fold_target": [
+        {
+          "phrase": "隣で寝てる同僚",
+          "head": "同僚"
+        }
+      ],
+      "zh": "终于干完了。正想叫醒在旁边睡觉的同事一起回去，发现末班车已经没了。",
+      "check_question_zh": "他们赶上末班车了吗？",
+      "check_answer_zh": "没赶上",
+      "check_evidence_span": "もう終電がなかった",
+      "min_kana_group_id": "h09",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_309",
+      "level": 3,
+      "genre": "tweet",
+      "title_zh": "店员的善意",
+      "ja": "雨の中で困ってたら、知らないおばあさんが傘を貸してくれた。返さなくていいって。泣きそうになった。",
+      "restored_ja": "雨の中で困っていたら、知らないおばあさんが傘を貸してくれた。返さなくてもいいと言った。泣きそうになった。",
+      "modifier_fold_target": [],
+      "zh": "在雨中正发愁时，一位不认识的老奶奶借了伞给我。还说不用还。我差点哭出来。",
+      "check_question_zh": "伞需要还吗？",
+      "check_answer_zh": "不需要",
+      "check_evidence_span": "返さなくていい",
+      "min_kana_group_id": "h09",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_310",
+      "level": 3,
+      "genre": "tweet",
+      "title_zh": "考试结果",
+      "ja": "絶対落ちたと思ってた試験に受かってた！信じられなくて、三回も見直しちゃった。",
+      "restored_ja": "絶対に落ちたと思っていた試験に受かっていた！信じられなくて、三回も見直してしまった。",
+      "modifier_fold_target": [
+        {
+          "phrase": "絶対落ちたと思ってた試験",
+          "head": "試験"
+        }
+      ],
+      "zh": "以为肯定没过的考试竟然过了！不敢相信，反复看了三遍。",
+      "check_question_zh": "考试通过了吗？",
+      "check_answer_zh": "通过了",
+      "check_evidence_span": "受かってた",
+      "min_kana_group_id": "h11",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_311",
+      "level": 3,
+      "genre": "manga",
+      "title_zh": "哥哥的秘密",
+      "ja": "「お前、昨日どこ行ってたんだ？」／「どこも行ってねえよ。」／「嘘つけ。駅で見たってやつがいるんだぞ。」／「…ちっ、ばれてたのか。」",
+      "restored_ja": "「お前は、昨日どこに行っていたのだ？」／「どこにも行っていないよ。」／「嘘をつくな。駅で見たと言う人がいるのだぞ。」／「…ああ、ばれていたのか。」",
+      "modifier_fold_target": [
+        {
+          "phrase": "駅で見たってやつ",
+          "head": "やつ"
+        }
+      ],
+      "zh": "「你昨天去哪儿了？」／「哪儿也没去啊。」／「少骗人。有人说在车站看见你了。」／「…切，被发现了啊。」",
+      "check_question_zh": "他昨天真的哪儿也没去吗？",
+      "check_answer_zh": "去了，谎话被识破了",
+      "check_evidence_span": "ばれてたのか",
+      "min_kana_group_id": "h08",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_312",
+      "level": 3,
+      "genre": "manga",
+      "title_zh": "最后一击",
+      "ja": "「もう立てないだろう。諦めろ。」／「諦めるもんか。俺を信じてくれた仲間がいるんだ！」",
+      "restored_ja": "「もう立てないだろう。諦めろ。」／「絶対に諦めない。俺を信じてくれた仲間がいるのだ！」",
+      "modifier_fold_target": [
+        {
+          "phrase": "俺を信じてくれた仲間",
+          "head": "仲間"
+        }
+      ],
+      "zh": "「你已经站不起来了吧。放弃吧。」／「谁会放弃！我有相信我的伙伴！」",
+      "check_question_zh": "他要放弃吗？",
+      "check_answer_zh": "绝不放弃",
+      "check_evidence_span": "諦めるもんか",
+      "min_kana_group_id": "h09",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_313",
+      "level": 3,
+      "genre": "manga",
+      "title_zh": "新来的老师",
+      "ja": "「今日来た先生、怖くない？」／「そう？さっき廊下で転んでたけど。」／「え、見たかったなあ。」",
+      "restored_ja": "「今日来た先生は、怖くないか？」／「そうかな。さっき廊下で転んでいたけれど。」／「え、見たかったなあ。」",
+      "modifier_fold_target": [
+        {
+          "phrase": "今日来た先生",
+          "head": "先生"
+        }
+      ],
+      "zh": "「今天来的老师，你不觉得可怕吗？」／「是吗？刚才还在走廊上摔了一跤呢。」／「欸，好想看啊。」",
+      "check_question_zh": "谁摔了一跤？",
+      "check_answer_zh": "新来的老师",
+      "check_evidence_span": "さっき廊下で転んでた",
+      "min_kana_group_id": "h08",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_314",
+      "level": 3,
+      "genre": "game",
+      "title_zh": "魔女的药",
+      "ja": "この薬を飲めば、どんな傷でも治る。／ただし、一日に二回飲んではいけない。／飲んだ者は、二度と目を覚まさなかった。",
+      "restored_ja": "この薬を飲めば、どんな傷でも治る。／ただし、一日に二回飲んではいけない。／二回飲んだ人は、もう目を覚ますことがなかった。",
+      "modifier_fold_target": [],
+      "zh": "喝了这药，什么伤都能治好。／但是，一天不可以喝两次。／喝了两次的人，再也没有醒来。",
+      "check_question_zh": "一天可以喝两次吗？",
+      "check_answer_zh": "不可以",
+      "check_evidence_span": "二回飲んではいけない",
+      "min_kana_group_id": "h09",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_315",
+      "level": 3,
+      "genre": "game",
+      "title_zh": "老人的委托",
+      "ja": "山の上に住んでいる娘に、この手紙を届けてくれないか。／わしはもう年で、山を登れんのじゃ。",
+      "restored_ja": "山の上に住んでいる娘に、この手紙を届けてくれないか。／私はもう年を取っていて、山を登れないのだ。",
+      "modifier_fold_target": [
+        {
+          "phrase": "山の上に住んでいる娘",
+          "head": "娘"
+        }
+      ],
+      "zh": "能把这封信送给住在山上的女儿吗？／我已经老了，爬不了山。",
+      "check_question_zh": "要送什么给谁？",
+      "check_answer_zh": "把信送给老人的女儿",
+      "check_evidence_span": "娘に、この手紙を届けて",
+      "min_kana_group_id": "h11",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_316",
+      "level": 3,
+      "genre": "short_essay",
+      "title_zh": "说不出口的话",
+      "ja": "友達に「大丈夫？」と聞かれると、いつも「大丈夫」と答えてしまう。本当は大丈夫じゃない日もある。でも、聞いてくれる人がいるだけで、少し楽になる。",
+      "restored_ja": "友達に「大丈夫？」と聞かれると、いつも「大丈夫」と答えてしまう。本当は大丈夫ではない日もある。でも、聞いてくれる人がいるだけで、少し楽になる。",
+      "modifier_fold_target": [
+        {
+          "phrase": "聞いてくれる人",
+          "head": "人"
+        }
+      ],
+      "zh": "被朋友问「没事吧？」时，我总会回答「没事」。其实也有不好的日子。但是，光是有人肯问我，就会轻松一点。",
+      "check_question_zh": "作者每次都真的没事吗？",
+      "check_answer_zh": "不是，也有不好的日子",
+      "check_evidence_span": "本当は大丈夫じゃない日もある",
+      "min_kana_group_id": "h11",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_317",
+      "level": 3,
+      "genre": "short_essay",
+      "title_zh": "车站的钢琴",
+      "ja": "駅に誰でも弾けるピアノが置いてある。昨日、スーツを着た男の人が静かに弾き始めた。急いでいた人たちも、足を止めて聞いていた。",
+      "restored_ja": "駅に誰でも弾けるピアノが置いてある。昨日、スーツを着た男の人が静かに弾き始めた。急いでいた人たちも、立ち止まって聞いていた。",
+      "modifier_fold_target": [
+        {
+          "phrase": "誰でも弾けるピアノ",
+          "head": "ピアノ"
+        },
+        {
+          "phrase": "スーツを着た男の人",
+          "head": "男の人"
+        }
+      ],
+      "zh": "车站里摆着一架谁都能弹的钢琴。昨天，一位穿西装的男士静静地弹了起来。赶路的人们也停下脚步听着。",
+      "check_question_zh": "谁在弹钢琴？",
+      "check_answer_zh": "穿西装的男士",
+      "check_evidence_span": "スーツを着た男の人が静かに弾き始めた",
+      "min_kana_group_id": "k05",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_401",
+      "level": 4,
+      "genre": "sign",
+      "title_zh": "施工通知",
+      "ja": "ご迷惑をおかけしております。水道管の工事を行っているため、三月末までこの道は通れません。歩いて通る方は、右側に作られた細い道をお使いください。",
+      "restored_ja": "迷惑をかけています。水道管の工事を行っているため、三月末までこの道は通ることができません。歩いて通る人は、右側に作られた細い道を使ってください。",
+      "modifier_fold_target": [
+        {
+          "phrase": "右側に作られた細い道",
+          "head": "細い道"
+        },
+        {
+          "phrase": "歩いて通る方",
+          "head": "方"
+        }
+      ],
+      "zh": "给您添麻烦了。由于正在进行水管施工，到三月底为止此路不能通行。步行的人请走右侧修出的窄路。",
+      "check_question_zh": "步行的人能过去吗？",
+      "check_answer_zh": "能，走右边的窄路",
+      "check_evidence_span": "右側に作られた細い道をお使いください",
+      "min_kana_group_id": "h09",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_402",
+      "level": 4,
+      "genre": "sign",
+      "title_zh": "博物馆须知",
+      "ja": "展示されている作品には手を触れないでください。写真の撮影は自由ですが、フラッシュの使用はご遠慮ください。なお、一度外に出た場合、再び入ることはできません。",
+      "restored_ja": "展示されている作品に触らないでください。写真を撮ることは自由ですが、フラッシュは使わないでください。また、一度外に出た場合、もう一度入ることはできません。",
+      "modifier_fold_target": [
+        {
+          "phrase": "展示されている作品",
+          "head": "作品"
+        }
+      ],
+      "zh": "请不要触摸展出的作品。可以自由拍照，但请不要使用闪光灯。另外，一旦出馆便不能再次进入。",
+      "check_question_zh": "可以用闪光灯吗？",
+      "check_answer_zh": "不可以，「ご遠慮ください」就是请不要",
+      "check_evidence_span": "フラッシュの使用はご遠慮ください",
+      "min_kana_group_id": "k11",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_403",
+      "level": 4,
+      "genre": "sign",
+      "title_zh": "药的说明",
+      "ja": "この薬は食後に飲んでください。飲んだ後に眠くなることがあるので、車の運転はしないでください。三日間飲んでも良くならない場合は、医師に相談してください。",
+      "restored_ja": "この薬は食事の後に飲んでください。飲んだ後に眠くなることがあるので、車を運転しないでください。三日間飲んでも良くならない場合は、医者に相談してください。",
+      "modifier_fold_target": [],
+      "zh": "此药请在饭后服用。服药后可能会犯困，请勿开车。服用三天仍未好转时，请咨询医生。",
+      "check_question_zh": "什么时候该去问医生？",
+      "check_answer_zh": "吃了三天还没好转",
+      "check_evidence_span": "三日間飲んでも良くならない場合は",
+      "min_kana_group_id": "h06",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_404",
+      "level": 4,
+      "genre": "chat",
+      "title_zh": "吵架之后",
+      "ja": "A：昨日は言いすぎた。ごめん。／B：こっちこそ。電話出なくてごめんね。／A：怒って切ったのかと思ってた。／B：充電切れてただけだって。気にしすぎだよ。",
+      "restored_ja": "A：昨日は言いすぎた。ごめん。／B：私のほうこそ。電話に出なくてごめんね。／A：怒って切ったのかと思っていた。／B：充電が切れていただけだよ。気にしすぎだよ。",
+      "modifier_fold_target": [],
+      "zh": "A：昨天话说重了。对不起。／B：我才该道歉。没接电话抱歉。／A：我还以为你生气挂了呢。／B：只是没电了而已啦。你想太多了。",
+      "check_question_zh": "B 为什么没接电话？",
+      "check_answer_zh": "手机没电了，不是生气",
+      "check_evidence_span": "充電切れてただけ",
+      "min_kana_group_id": "h08",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_405",
+      "level": 4,
+      "genre": "chat",
+      "title_zh": "搬家求助",
+      "ja": "A：来週引っ越すんだけど、手伝ってくれる人探しててさ。／B：日曜なら空いてるよ。／A：助かる！昼飯おごるから。／B：それ聞いたら行かないわけにはいかないな。",
+      "restored_ja": "A：来週引っ越すのだけれど、手伝ってくれる人を探していてね。／B：日曜なら空いているよ。／A：助かる！昼ご飯をおごるから。／B：それを聞いたら、行かないわけにはいかないな。",
+      "modifier_fold_target": [
+        {
+          "phrase": "手伝ってくれる人",
+          "head": "人"
+        }
+      ],
+      "zh": "A：我下周搬家，在找能帮忙的人。／B：星期天的话我有空。／A：太好了！我请你吃午饭。／B：听到这个，那我可不能不去了。",
+      "check_question_zh": "B 会去帮忙吗？",
+      "check_answer_zh": "会去",
+      "check_evidence_span": "行かないわけにはいかない",
+      "min_kana_group_id": "h08",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_406",
+      "level": 4,
+      "genre": "chat",
+      "title_zh": "面试之后",
+      "ja": "A：面接どうだった？／B：聞かれたこと、半分も答えられなかった。／A：でも、向こうから連絡来たんでしょ？／B：うん、来週もう一回来てくれって。なんでだろ。",
+      "restored_ja": "A：面接はどうだった？／B：聞かれたことに、半分も答えられなかった。／A：でも、向こうから連絡が来たのでしょう？／B：うん、来週もう一度来てくれと言われた。なぜだろう。",
+      "modifier_fold_target": [],
+      "zh": "A：面试怎么样？／B：问的问题连一半都没答上来。／A：但是对方联系你了吧？／B：嗯，让我下周再去一次。为什么呢。",
+      "check_question_zh": "B 被淘汰了吗？",
+      "check_answer_zh": "没有，对方叫 B 下周再去",
+      "check_evidence_span": "来週もう一回来てくれって",
+      "min_kana_group_id": "h11",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_407",
+      "level": 4,
+      "genre": "tweet",
+      "title_zh": "旧书里的信",
+      "ja": "古本屋で買った小説に、知らない誰かが書いた手紙が挟まってた。「読み終わったら、海を見に行ってください」って。今週末、行ってみるか。",
+      "restored_ja": "古本屋で買った小説に、知らない誰かが書いた手紙が挟まっていた。「読み終わったら、海を見に行ってください」と書いてあった。今週末、行ってみようか。",
+      "modifier_fold_target": [
+        {
+          "phrase": "古本屋で買った小説",
+          "head": "小説"
+        },
+        {
+          "phrase": "知らない誰かが書いた手紙",
+          "head": "手紙"
+        }
+      ],
+      "zh": "在旧书店买的小说里，夹着不知道是谁写的信。写着「读完之后，请去看看海」。这个周末去看看吧。",
+      "check_question_zh": "信是谁写的？",
+      "check_answer_zh": "不认识的某个人",
+      "check_evidence_span": "知らない誰かが書いた手紙",
+      "min_kana_group_id": "h09",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_408",
+      "level": 4,
+      "genre": "tweet",
+      "title_zh": "父亲的便当",
+      "ja": "父が初めて作ってくれた弁当、卵焼きは焦げてるし、ご飯は硬い。なのに、今まで食べたどの弁当より忘れられない。",
+      "restored_ja": "父が初めて作ってくれた弁当は、卵焼きは焦げているし、ご飯は硬い。それなのに、今まで食べたどの弁当よりも忘れられない。",
+      "modifier_fold_target": [
+        {
+          "phrase": "父が初めて作ってくれた弁当",
+          "head": "弁当"
+        }
+      ],
+      "zh": "爸爸第一次给我做的便当，煎蛋是焦的，饭是硬的。可它却比我吃过的任何便当都难忘。",
+      "check_question_zh": "作者讨厌这个便当吗？",
+      "check_answer_zh": "不讨厌，反而最难忘",
+      "check_evidence_span": "どの弁当より忘れられない",
+      "min_kana_group_id": "h10",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_409",
+      "level": 4,
+      "genre": "tweet",
+      "title_zh": "电车里的孩子",
+      "ja": "電車で席を譲ろうとしたら、「次で降りますから」と断られた。でもその人、次の駅でも降りてなかった。気を遣わせちゃったかな。",
+      "restored_ja": "電車で席を譲ろうとしたら、「次で降りますから」と断られた。でもその人は、次の駅でも降りていなかった。気を遣わせてしまったのだろうか。",
+      "modifier_fold_target": [],
+      "zh": "在电车上想让座，被「我下一站就下」拒绝了。但那个人下一站也没下车。是不是让人家费心了呢。",
+      "check_question_zh": "那个人在下一站下车了吗？",
+      "check_answer_zh": "没有下车",
+      "check_evidence_span": "次の駅でも降りてなかった",
+      "min_kana_group_id": "h11",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_410",
+      "level": 4,
+      "genre": "manga",
+      "title_zh": "侦探的推理",
+      "ja": "「犯人はこの中にいる。」／「待ってくれ！鍵を持っていたのは俺だけじゃない！」／「誰も鍵の話などしていませんよ。なぜ鍵が使われたと知っているんです？」",
+      "restored_ja": "「犯人はこの中にいる。」／「待ってくれ！鍵を持っていたのは俺だけではない！」／「誰も鍵の話などしていませんよ。なぜ鍵が使われたと知っているのですか？」",
+      "modifier_fold_target": [],
+      "zh": "「犯人就在这些人当中。」／「等等！有钥匙的又不只我一个！」／「谁也没提过钥匙的事。你怎么知道用了钥匙？」",
+      "check_question_zh": "之前有人提过钥匙吗？",
+      "check_answer_zh": "没有，是他自己说漏嘴的",
+      "check_evidence_span": "誰も鍵の話などしていませんよ",
+      "min_kana_group_id": "h11",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_411",
+      "level": 4,
+      "genre": "manga",
+      "title_zh": "分别的早晨",
+      "ja": "「見送りには来ないでって言ったのに。」／「偶然通りかかっただけだよ。」／「朝の五時に？」／「…元気でな。」",
+      "restored_ja": "「見送りには来ないでと言ったのに。」／「偶然通りかかっただけだよ。」／「朝の五時に？」／「…元気でいてください。」",
+      "modifier_fold_target": [],
+      "zh": "「明明叫你别来送我的。」／「只是碰巧路过。」／「早上五点？」／「…保重。」",
+      "check_question_zh": "说「碰巧路过」是真话吗？",
+      "check_answer_zh": "不是，早上五点不会碰巧路过",
+      "check_evidence_span": "朝の五時に？",
+      "min_kana_group_id": "h08",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_412",
+      "level": 4,
+      "genre": "manga",
+      "title_zh": "机器人的回答",
+      "ja": "「君には心がないんだろう？」／「はい、ありません。」／「じゃあ、なんで泣いてるんだ。」／「分かりません。あなたが帰ってこなかった日から、止まらないのです。」",
+      "restored_ja": "「君には心がないのだろう？」／「はい、ありません。」／「では、なぜ泣いているのだ。」／「分かりません。あなたが帰ってこなかった日から、止まらないのです。」",
+      "modifier_fold_target": [
+        {
+          "phrase": "あなたが帰ってこなかった日",
+          "head": "日"
+        }
+      ],
+      "zh": "「你没有心吧？」／「是的，没有。」／「那你为什么在哭？」／「我不知道。从你没有回来的那天起，就停不下来。」",
+      "check_question_zh": "机器人从什么时候开始哭？",
+      "check_answer_zh": "从「你」没回来的那天起",
+      "check_evidence_span": "あなたが帰ってこなかった日から",
+      "min_kana_group_id": "h11",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_413",
+      "level": 4,
+      "genre": "game",
+      "title_zh": "古老的石碑",
+      "ja": "光を失った者だけが、この扉を開くことができる。／目を開けている限り、道は見えない。／進みたければ、灯りを消せ。",
+      "restored_ja": "光を失った人だけが、この扉を開くことができる。／目を開けている間は、道は見えない。／進みたいのなら、明かりを消しなさい。",
+      "modifier_fold_target": [
+        {
+          "phrase": "光を失った者",
+          "head": "者"
+        }
+      ],
+      "zh": "唯有失去光明之人，才能打开这扇门。／只要睁着眼，就看不见路。／若想前进，便熄灭灯火。",
+      "check_question_zh": "想前进该怎么做？",
+      "check_answer_zh": "把灯灭掉",
+      "check_evidence_span": "灯りを消せ",
+      "min_kana_group_id": "h09",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_414",
+      "level": 4,
+      "genre": "game",
+      "title_zh": "国王的命令",
+      "ja": "姫をさらったのは、北の城に住む魔王だ。／今まで送った兵は、一人も帰ってこなかった。／それでも行くと言うのなら、この剣を持っていくがよい。",
+      "restored_ja": "姫を連れ去ったのは、北の城に住む魔王だ。／今まで送った兵は、一人も帰ってこなかった。／それでも行くと言うのなら、この剣を持っていきなさい。",
+      "modifier_fold_target": [
+        {
+          "phrase": "北の城に住む魔王",
+          "head": "魔王"
+        },
+        {
+          "phrase": "今まで送った兵",
+          "head": "兵"
+        }
+      ],
+      "zh": "掳走公主的，是住在北方城堡的魔王。／至今派去的士兵，一个也没回来。／如果你仍然要去，就带上这把剑吧。",
+      "check_question_zh": "之前派去的士兵回来了吗？",
+      "check_answer_zh": "一个都没回来",
+      "check_evidence_span": "一人も帰ってこなかった",
+      "min_kana_group_id": "h10",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_415",
+      "level": 4,
+      "genre": "game",
+      "title_zh": "日记碎片",
+      "ja": "三日目。水がなくなった。／五日目。仲間の一人が、夜の間に消えた。／七日目。壁の向こうから、消えたはずの仲間の声が聞こえる。／返事をしてはいけない気がする。",
+      "restored_ja": "三日目。水がなくなった。／五日目。仲間の一人が、夜の間にいなくなった。／七日目。壁の向こうから、いなくなったはずの仲間の声が聞こえる。／返事をしてはいけないように感じる。",
+      "modifier_fold_target": [
+        {
+          "phrase": "消えたはずの仲間",
+          "head": "仲間"
+        }
+      ],
+      "zh": "第三天。水没有了。／第五天。一个同伴在夜里消失了。／第七天。墙的那边传来本应消失的同伴的声音。／总觉得不能回应。",
+      "check_question_zh": "写日记的人觉得该回应吗？",
+      "check_answer_zh": "觉得不能回应",
+      "check_evidence_span": "返事をしてはいけない気がする",
+      "min_kana_group_id": "h09",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_416",
+      "level": 4,
+      "genre": "short_essay",
+      "title_zh": "我是猫",
+      "ja": "吾輩は猫である。名前はまだ無い。どこで生れたかとんと見当がつかぬ。何でも薄暗いじめじめした所でニャーニャー泣いていた事だけは記憶している。",
+      "restored_ja": "私は猫だ。名前はまだない。どこで生まれたのか、まったく分からない。何でも薄暗くてじめじめした所で、ニャーニャー泣いていたことだけは覚えている。",
+      "modifier_fold_target": [],
+      "zh": "我是猫。还没有名字。在哪里出生的，完全没有头绪。只记得是在一个昏暗潮湿的地方喵喵地哭。",
+      "check_question_zh": "猫知道自己在哪里出生吗？",
+      "check_answer_zh": "不知道",
+      "check_evidence_span": "とんと見当がつかぬ",
+      "min_kana_group_id": "k11",
+      "source_tag": "src_aozora"
+    },
+    {
+      "id": "rd_417",
+      "level": 4,
+      "genre": "short_essay",
+      "title_zh": "奔跑吧梅勒斯",
+      "ja": "メロスは激怒した。必ず、かの邪智暴虐の王を除かなければならぬと決意した。メロスには政治がわからぬ。メロスは、村の牧人である。笛を吹き、羊と遊んで暮して来た。",
+      "restored_ja": "メロスはとても怒った。必ず、あの悪知恵が働く乱暴な王を除かなければならないと決めた。メロスには政治が分からない。メロスは、村の羊飼いだ。笛を吹き、羊と遊んで暮らしてきた。",
+      "modifier_fold_target": [],
+      "zh": "梅勒斯大怒。他下定决心，一定要除掉那个奸诈残暴的国王。梅勒斯不懂政治。他是村里的牧羊人，吹着笛子、和羊玩耍着过日子。",
+      "check_question_zh": "梅勒斯懂政治吗？",
+      "check_answer_zh": "不懂",
+      "check_evidence_span": "政治がわからぬ",
+      "min_kana_group_id": "k06",
+      "source_tag": "src_aozora"
+    },
+    {
+      "id": "rd_418",
+      "level": 4,
+      "genre": "short_essay",
+      "title_zh": "祖父的钟表",
+      "ja": "祖父が残した時計は、毎日五分ずつ遅れる。直してもらおうと思えば直せるのに、母はそのままにしている。遅れた時計を朝合わせるたびに、祖父のことを思い出せるからだそうだ。",
+      "restored_ja": "祖父が残した時計は、毎日五分ずつ遅れる。直してもらうこともできるのに、母はそのままにしている。遅れた時計を朝に合わせるたびに、祖父のことを思い出すことができるからだそうだ。",
+      "modifier_fold_target": [
+        {
+          "phrase": "祖父が残した時計",
+          "head": "時計"
+        }
+      ],
+      "zh": "祖父留下的钟每天慢五分钟。想修的话是能请人修好的，妈妈却一直放着没修。据说是因为每天早上对钟时，就能想起祖父。",
+      "check_question_zh": "妈妈为什么不修钟？",
+      "check_answer_zh": "对钟的时候能想起祖父",
+      "check_evidence_span": "祖父のことを思い出せるから",
+      "min_kana_group_id": "h09",
+      "source_tag": "original"
+    },
+    {
+      "id": "rd_419",
+      "level": 4,
+      "genre": "short_essay",
+      "title_zh": "不说「不」的国家",
+      "ja": "日本語では、断る時に「いいえ」と言わないことが多い。「ちょっと…」や「考えておきます」と言われたら、それはたいてい断られたということだ。言葉になっていない部分まで読まなければならない。",
+      "restored_ja": "日本語では、断る時に「いいえ」と言わないことが多い。「少し都合が悪いです」や「考えておきます」と言われたら、それは多くの場合、断られたということだ。言葉になっていない部分まで読まなければならない。",
+      "modifier_fold_target": [
+        {
+          "phrase": "言葉になっていない部分",
+          "head": "部分"
+        }
+      ],
+      "zh": "在日语里，拒绝时往往不说「不」。如果被人说「有点……」或「我会考虑的」，那多半就是被拒绝了。连没有说出口的部分也必须读懂。",
+      "check_question_zh": "对方说「考えておきます」多半是答应了吗？",
+      "check_answer_zh": "不是，多半是拒绝",
+      "check_evidence_span": "たいてい断られたということだ",
+      "min_kana_group_id": "h11",
+      "source_tag": "original"
+    }
+  ],
+  "sources": [
+    {
+      "id": "src_aozora",
+      "name": "青空文庫",
+      "genre": "short_essay",
+      "commercial_ok": true,
+      "license_condition": "仅限「著作権の切れている作品」（著作权已过期的作品）：有偿、无偿均可自由复制、再分发和改编；译作要同时确认译者的著作权也已过期",
+      "recommended_level": 4,
+      "url": "https://www.aozora.gr.jp/guide/kijyunn.html"
+    },
+    {
+      "id": "src_blackjack",
+      "name": "ブラックジャックによろしく（佐藤秀峰）",
+      "genre": "manga",
+      "commercial_ok": true,
+      "license_condition": "可商用、可翻案、无需事先许可；须标明「ブラックジャックによろしく 佐藤秀峰」，公开后 1 个月内邮件报备；禁止直接复制纸书版面，电子书店上架另有限制",
+      "recommended_level": 3,
+      "url": "https://densho810.com/free/"
+    },
+    {
+      "id": "src_wikinews",
+      "name": "ウィキニュース日本語版",
+      "genre": "short_essay",
+      "commercial_ok": true,
+      "license_condition": "CC BY 4.0：注明出处和许可链接，标明是否修改",
+      "recommended_level": 4,
+      "url": "https://ja.wikinews.org/"
+    },
+    {
+      "id": "src_wikipedia",
+      "name": "ウィキペディア日本語版",
+      "genre": "short_essay",
+      "commercial_ok": true,
+      "license_condition": "CC BY-SA 4.0：注明出处；改编后的内容必须以相同许可发布",
+      "recommended_level": 4,
+      "url": "https://ja.wikipedia.org/"
+    },
+    {
+      "id": "src_wikivoyage",
+      "name": "ウィキボヤージュ日本語版",
+      "genre": "sign",
+      "commercial_ok": true,
+      "license_condition": "CC BY-SA 4.0：注明出处；改编后的内容必须以相同许可发布",
+      "recommended_level": 3,
+      "url": "https://ja.wikivoyage.org/"
+    },
+    {
+      "id": "src_jma",
+      "name": "気象庁ホームページ",
+      "genre": "sign",
+      "commercial_ok": true,
+      "license_condition": "公共データ利用規約（第1.0版）：注明出处；编辑加工须另行说明，不得冒充官方发布；页面标有第三方权利的内容除外",
+      "recommended_level": 3,
+      "url": "https://www.jma.go.jp/jma/kishou/info/coment.html"
+    },
+    {
+      "id": "src_tatoeba",
+      "name": "Tatoeba",
+      "genre": "chat",
+      "commercial_ok": true,
+      "license_condition": "文本例句默认 CC BY 2.0 FR：须署例句作者名并附许可；录音许可另计，不在此范围；例句质量不一，采用前要人工审校",
+      "recommended_level": 1,
+      "url": "https://tatoeba.org/en/terms_of_use"
+    },
+    {
+      "id": "src_globalvoices",
+      "name": "Global Voices 日本語",
+      "genre": "short_essay",
+      "commercial_ok": true,
+      "license_condition": "CC BY 3.0：注明原作者、译者和出处并链接原文；第三方图片和引文除外",
+      "recommended_level": 4,
+      "url": "https://jp.globalvoices.org/about/"
+    }
+  ]
+}
