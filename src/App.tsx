@@ -9,6 +9,10 @@ import { AppShell } from './components/AppShell'
 const LandingPage = lazy(async () => ({ default: (await import('./pages/LandingPage')).LandingPage }))
 const OpusLandingPage = lazy(async () => ({ default: (await import('./pages/OpusLandingPage')).OpusLandingPage }))
 const ReadCoursePage = lazy(async () => ({ default: (await import('./pages/ReadCoursePage')).ReadCoursePage }))
+const StudyHomePage = lazy(async () => ({ default: (await import('./study/pages/StudyHomePage')).StudyHomePage }))
+const StudySessionPage = lazy(async () => ({ default: (await import('./study/pages/StudySessionPage')).StudySessionPage }))
+const StudyReaderPage = lazy(async () => ({ default: (await import('./study/pages/StudyReaderPage')).StudyReaderPage }))
+const StudyLibraryPage = lazy(async () => ({ default: (await import('./study/pages/StudyLibraryPage')).StudyLibraryPage }))
 const LearnPage = lazy(async () => ({ default: (await import('./pages/LearnPage')).LearnPage }))
 const ReadingCoursePage = lazy(async () => ({ default: (await import('./pages/ReadingCoursePage')).ReadingCoursePage }))
 const ReadingLessonPage = lazy(async () => ({ default: (await import('./pages/ReadingLessonPage')).ReadingLessonPage }))
@@ -32,6 +36,11 @@ function App() {
         {/* 日语只读课：独立全屏，不挂 AppShell 导航 */}
         <Route path="/read" element={<Suspense fallback={null}><ReadCoursePage /></Suspense>} />
         <Route path="/read/:lesson" element={<Suspense fallback={null}><ReadCoursePage /></Suspense>} />
+        {/* 日语只读课 · 新版：独立全屏，样式和内容都在懒加载分包里 */}
+        <Route path="/study" element={<StudyLoader><StudyHomePage /></StudyLoader>} />
+        <Route path="/study/session" element={<StudyLoader><StudySessionPage /></StudyLoader>} />
+        <Route path="/study/reader" element={<StudyLoader><StudyReaderPage /></StudyLoader>} />
+        <Route path="/study/library" element={<StudyLoader><StudyLibraryPage /></StudyLoader>} />
         <Route element={<AppShell />}>
           <Route path="/course" element={<PageLoader><ReadingCoursePage /></PageLoader>} />
           <Route path="/course/:day" element={<PageLoader><ReadingLessonPage /></PageLoader>} />
@@ -57,6 +66,11 @@ function App() {
 
 function PageLoader({ children }: { children: React.ReactNode }) {
   return <Suspense fallback={<div className="glassCard">正在打开学习内容…</div>}>{children}</Suspense>
+}
+
+function StudyLoader({ children }: { children: React.ReactNode }) {
+  const paper = { minHeight: '100dvh', display: 'grid', placeItems: 'center', background: '#FBF9F5', color: '#6B665C' }
+  return <Suspense fallback={<div style={paper}>正在打开…</div>}>{children}</Suspense>
 }
 
 export default App

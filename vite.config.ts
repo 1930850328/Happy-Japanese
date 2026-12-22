@@ -45,6 +45,11 @@ export default defineConfig({
             return 'onnxruntime'
           }
 
+          // /study 的课程内容单独成包：只在进入 /study 时加载，改界面代码也不会让它的缓存失效。
+          if (id.includes('/src/generated/content/')) {
+            return 'study-content'
+          }
+
           return undefined
         },
       },
