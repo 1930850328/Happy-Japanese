@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import type { VocabExerciseFields } from '../../engine/index.ts'
+import type { ExercisePhase, VocabExerciseFields } from '../../engine/index.ts'
 import type { AnswerInput } from '../../hooks/useStudyStore.ts'
 import { useReactionTimer } from '../../hooks/useReactionTimer.ts'
 import { Ja, SpeakButton } from '../common.tsx'
@@ -30,14 +30,14 @@ export function WordAnswer({ exercise }: { exercise: VocabExerciseFields }) {
 }
 
 export function MeaningChoices({ exercise, onAnswer, onDone }: {
-  exercise: VocabExerciseFields
+  exercise: VocabExerciseFields & { phase: ExercisePhase }
   onAnswer: (answer: AnswerInput) => void
   onDone: (picked: string) => void
 }) {
   const [picked, setPicked] = useState<string | null>(null)
   const elapsed = useReactionTimer()
   return (
-    <ChoiceGrid layout="list" options={exercise.options} answerId={exercise.answerId} picked={picked}
+    <ChoiceGrid silent={exercise.phase === 'exam'} layout="list" options={exercise.options} answerId={exercise.answerId} picked={picked}
       onPick={(id) => {
         setPicked(id)
         onAnswer({ correct: id === exercise.answerId, rtMs: elapsed() })

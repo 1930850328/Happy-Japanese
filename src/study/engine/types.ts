@@ -12,7 +12,17 @@ import type { Rng } from './rng.ts'
 // ---------------------------------------------------------------- 进度
 
 export type StudyModule = 'kana' | 'skeleton' | 'vocab' | 'reading'
-export type MasteryLevel = 'unseen' | 'learning' | 'familiar' | 'mastered'
+/**
+ * unseen：没答对过；seen_today：今天认过；next_day：隔天还认得（≥2 个自然日无提示答对）；
+ * solid：稳了（≥3 个自然日且无提示通过硬证据题，或阶段考试加 14 天后的复查都通过）。
+ */
+export type MasteryLevel = 'unseen' | 'seen_today' | 'next_day' | 'solid'
+/** 课内处于哪一步，界面据此显示。 */
+export type ExercisePhase = 'warmup' | 'learn' | 'drill' | 'checkout' | 'exam'
+export type ExamId = 'exam_hiragana' | 'exam_kana_all' | 'exam_skeleton' | 'exam_reading'
+export type ExamPart = 'font' | 'confusable' | 'word' | 'decode' | 'two_step' | 'colloquial' | 'passage'
+/** core：必学；katakana_skill：练拼读猜意，答错才复习；on_demand：按需查阅，不主动推。 */
+export type VocabTier = 'core' | 'katakana_skill' | 'on_demand'
 
 /** 时间一律是毫秒时间戳，由调用方传入，引擎自己不看钟。 */
 export interface ItemProgress {
@@ -22,6 +32,8 @@ export interface ItemProgress {
   seenCount: number
   correctCount: number
   wrongCount: number
+  /** 无提示答对过的自然日（YYYY-MM-DD，升序不重复）。答错降级时只留最近几天。 */
+  distinctDays: string[]
   /** 连续「无提示答对」的次数。 */
   streak: number
   /** 近期加权平均反应时；还没计过时为 null。 */
@@ -33,12 +45,49 @@ export interface ItemProgress {
   hardEvidencePassed: boolean
 }
 
+export interface ExamRecord {
+  /** 考过一次就一直为 true，复查没过也不收回。 */
+  passed: boolean
+  passedAt: number | null
+  /** 首次考过的 14 天后；复查通过后为 null。 */
+  recheckDueAt: number | null
+  recheckPassedAt: number | null
+  /** 0..100 */
+  bestScore: number
+  lastScore: number
+  attempts: number
+  lastAttemptAt: number
+  /** 最近一次考试暴露的薄弱项。 */
+  weakItemIds: string[]
+  /** 最近一次做完补弱特训的时间。 */
+  drilledAt: number | null
+  reflexBadge: boolean
+}
+
+export interface BaselineAnswer {
+  sentenceId: string
+  correct: boolean
+  answeredAt: number
+}
+
 export interface UserProgressState {
-  version: 1
+  version: 2
   /** 没有记录的 id 等同于 unseen。 */
   items: Record<string, ItemProgress>
   completedSessions: number
   totalStudySeconds: number
+  /** 本地日期 YYYY-MM-DD；还没完成过任何一课时为空串。 */
+  todayDate: string
+  /** todayDate 这天完成了几课。 */
+  todaySessionsCount: number
+  /** todayDate 之前最近一个学习日。 */
+  previousDay: { date: string; count: number } | null
+  lastSessionAt: number | null
+  /** 出关检验始终没过的项，下次热身最先出现。 */
+  priorityWarmupIds: string[]
+  exams: Partial<Record<ExamId, ExamRecord>>
+  /** 同样 3 句话，学之前和学之后各答一次。 */
+  baselineAnswers: { before: BaselineAnswer[]; after: BaselineAnswer[] }
   /** 已开放到第几组假名（1..22）。 */
   unlockedKanaGroupOrder: number
   activePresetId: string
@@ -47,7 +96,7 @@ export interface UserProgressState {
 
 // ---------------------------------------------------------------- 难度阶梯
 
-/** 0 初见；1 刚学完；2 单个认熟；3 主动回想；4 提速与保持。由掌握度和连胜推出，不单独存。 */
+/** 0 初见；1 刚学完；2 单个认熟；3 主动回想；4 提速与保持。由掌握度推出，不单独存。 */
 export type LadderStage = 0 | 1 | 2 | 3 | 4
 
 // ---------------------------------------------------------------- 题目
@@ -78,13 +127,24 @@ export interface ExerciseBase {
   promptZh: string
   /** 这道题计入哪些学习项。 */
   itemIds: string[]
-  /** 同一次会话里 kind + contentKey 不重复。 */
+  /** 素材标识：出关检验之外，同一次会话里 kind + contentKey 尽量不重复。 */
   contentKey: string
   isHardEvidence: boolean
   /** 只是看卡片、没有对错。 */
   isExposure: boolean
   stage: LadderStage
   role: ExerciseRole
+  phase: ExercisePhase
+  /** 出关检验重考的次数；第一次出现时没有。 */
+  attempt?: number
+  examPart?: ExamPart
+}
+
+/** 先判意思，再点证据。 */
+export interface MeaningStep {
+  promptZh: string
+  options: string[]
+  correctIndex: number
 }
 
 export interface WordGloss {
@@ -100,8 +160,12 @@ export interface KanaIntroExercise extends ExerciseBase {
   romajiLabel: string
   originKanji: string
   mnemonicZh: string
+  /** 另一套假名里的写法。只有 showPairChar 为 true 时才能显示。 */
   pairChar: string
+  /** 学片假名时为 true（平假名已学过）；学平假名时为 false。 */
+  showPairChar: boolean
   note: string
+  /** 只含已见过的假名；没有合适的词时为空数组。 */
   sampleWords: (WordGloss & { romaji: string })[]
 }
 
@@ -109,6 +173,9 @@ export interface KanaChoiceExercise extends ExerciseBase {
   module: 'kana'
   kind: 'kana_choice'
   char: string
+  /** 考试里换字体考；平时不填。 */
+  font?: SignFontStyle
+  /** 2..4 个，只用已学假名的读音。 */
   options: ChoiceOption[]
   answerId: string
 }
@@ -118,6 +185,11 @@ export type SignFontStyle = 'gothic' | 'mincho' | 'rounded' | 'handwritten'
 export interface KanaFontHuntExercise extends ExerciseBase {
   module: 'kana'
   kind: 'kana_font_hunt'
+  /** 题干只给读音。ー、っ 没有读音，给的是大白话说明。 */
+  targetRomaji: string
+  /** 没有读音可播时为空串。 */
+  audioText: string
+  /** 只能在答完后揭晓，或用户点「偷看字形」时显示（计 hintUsed）。 */
   targetChar: string
   romajiLabel: string
   cells: { index: number; char: string; font: SignFontStyle; isTarget: boolean }[]
@@ -149,7 +221,9 @@ export interface KanaWordFillExercise extends ExerciseBase {
   options: ChoiceOption[]
   answerId: string
   answerChar: string
-  /** 揭晓时显示；带汉字的词为空，因为汉字读音不考。 */
+  /** 整词读音，按假名分节：su · shi。 */
+  readingHint: string
+  audioText: string
   romaji: string
 }
 
@@ -215,6 +289,8 @@ export interface SkeletonEvidenceExercise extends ExerciseBase, EvidenceFields {
   answerZh: string
   kanjiOnlyTrapZh: string
   plainZh: string
+  /** 有它时先判意思再点证据，两步都对才算对。 */
+  meaningStep?: MeaningStep
 }
 
 export interface SkeletonTrapJudgeExercise extends ExerciseBase, EvidenceFields {
@@ -290,6 +366,8 @@ export interface ReadingGuidedExercise extends ExerciseBase {
   level: ReadingLevel
   genre: ReadingGenre
   lines: ReadingLine[]
+  /** 有没有口语还原层；没有时不要显示那个入口。 */
+  hasRestored: boolean
   hints: [ReadingHint, ReadingHint, ReadingHint]
   sourceName: string
   sourceUrl: string
@@ -303,7 +381,10 @@ export interface ReadingSpotCheckExercise extends ExerciseBase, EvidenceFields {
   ja: string
   questionZh: string
   answerZh: string
+  /** 毕业考里为空串：不给译文。 */
   zh: string
+  /** 只有毕业考有。 */
+  meaningStep?: MeaningStep
 }
 
 export type Exercise =
@@ -344,12 +425,16 @@ export interface GeneratorContext {
   stage: LadderStage
   /** 出题素材最多用到第几组假名。 */
   maxKanaOrder: number
+  /** 到这道题为止见过的假名。不传则按教学顺序推定。 */
+  seenKana?: ReadonlySet<string>
   /** 用户主动点名练习时为 true：允许用到还没解锁的易混组。 */
   allowLocked: boolean
   /** 本次会话已用过的 `${kind}:${contentKey}`。 */
   used: ReadonlySet<string>
   /** 指定素材（易混组、单词、例句的 id），全景体验用。 */
   pin?: string
+  /** 骨架例句范围：每个点的第 3 句（holdout）留给考试和隔 7 天的复测。默认 practice。 */
+  sentenceScope?: 'practice' | 'holdout'
 }
 
 export interface ExerciseGenerator {
@@ -369,13 +454,6 @@ export interface ExerciseGenerator {
 
 // ---------------------------------------------------------------- 课程设计方案
 
-export interface LadderRule {
-  /** 连续无提示答对几次，从 learning 升 familiar。 */
-  familiarStreak: number
-  /** 连续无提示答对至少几次，且这一次是硬证据题，才升 mastered。 */
-  masteredStreak: number
-}
-
 export interface CourseDesignPreset {
   id: string
   nameZh: string
@@ -384,15 +462,11 @@ export interface CourseDesignPreset {
   sequences: Record<StudyModule, string[]>
   /** 覆盖某个生成器适用的阶段。 */
   stageOverrides: Record<string, { minStage: LadderStage; maxStage: LadderStage }>
-  /** 每节题量，8..12。 */
+  /** 自由练习（单一题型、词表批次、阅读分级）的题量，8..12。课程本身的步数由四步结构决定。 */
   sessionSize: number
-  review: { maxRatio: number; maxCount: number }
-  /** 推荐模式下，复习之外的题怎么分给四个模块。 */
-  slots: Record<StudyModule, number>
-  /** 一节最多引入几个新项。 */
-  maxNewItems: Record<StudyModule, number>
-  ladder: Record<StudyModule, LadderRule>
-  /** 本组多少比例的假名达到 familiar，就开放下一组。 */
+  /** 热身题数上限：平时；昨天连学多课之后；同一天接着学。 */
+  warmup: { max: number; maxAfterHeavyDay: number; sameDay: number }
+  /** 一课里多少比例的内容当课答对过，就开放下一课。 */
   unlockNextGroupRatio: number
   /** 间隔复习天数。 */
   intervalDays: number[]
@@ -415,9 +489,12 @@ export type SessionOptions = SessionOptionsBase &
     | { mode: 'recommended' }
     | { mode: 'kana_group'; groupId: string; exerciseKind?: ExerciseKind }
     | { mode: 'skeleton_group'; groupNo: number; exerciseKind?: ExerciseKind }
-    | { mode: 'vocab_batch'; batchNo?: number; category?: VocabCategory }
+    | { mode: 'vocab_batch'; batchNo?: number; category?: VocabCategory; tier?: VocabTier }
     | { mode: 'reading_level'; level?: ReadingLevel; passageId?: string }
     | { mode: 'mixed_showcase' }
+    | { mode: 'exam'; examId: ExamId }
+    | { mode: 'weakness_drill'; examId: ExamId }
+    | { mode: 'baseline' }
   )
 
 export type SessionMode = SessionOptions['mode']
@@ -429,6 +506,10 @@ export interface SessionPlan {
   titleZh: string
   exercises: Exercise[]
   easterEgg: RealJapaneseEgg | null
+  /** 断学超过 7 天后的回归热身。 */
+  isComeback: boolean
+  /** 今天已学 ≥2 课时的一句提醒，只是建议，不拦人。 */
+  gentleRestTipZh: string | null
 }
 
 export interface ExerciseResult {
@@ -452,10 +533,25 @@ export interface UnitStats extends LevelCounts {
   status: UnitStatus
 }
 
-export interface Milestone {
-  id: string
+export interface NextAction {
+  kind: 'lesson' | 'exam' | 'weakness_drill' | 'recheck' | 'done'
+  labelZh: string
+  /** 交给 buildSessionPlan（补上 now）；全部完成时为 null。 */
+  session: { mode: 'recommended' } | { mode: 'exam' | 'weakness_drill'; examId: ExamId } | null
+}
+
+export interface StationStats {
+  id: 'hiragana' | 'kana_all' | 'skeleton' | 'reading'
   titleZh: string
-  reached: boolean
+  examId: ExamId
+  /** cleared：考试已通过，或后面的站已通过。没有锁：upcoming 也能直接去考。 */
+  status: 'cleared' | 'current' | 'upcoming'
+  /** 真正学完的课数，跳级不虚加。 */
+  lessonsDone: number
+  lessonsTotal: number
+  exam: ExamRecord | null
+  recheck: 'none' | 'scheduled' | 'due' | 'passed'
+  nextAction: NextAction
 }
 
 export interface DashboardStats {
@@ -464,9 +560,13 @@ export interface DashboardStats {
   skeletonGroups: UnitStats[]
   vocabBatches: UnitStats[]
   readingLevels: UnitStats[]
-  /** 31..96，估算值。 */
-  coveragePercent: number
-  milestones: Milestone[]
-  currentMilestone: Milestone
-  nextMilestone: Milestone | null
+  vocabTiers: Record<VocabTier, LevelCounts>
+  stations: [StationStats, StationStats, StationStats, StationStats]
+  currentStation: StationStats
+  /** 有到期复查时先复查，否则是当前站的下一步。 */
+  nextAction: NextAction
+  /** 全部学习项合计：今天认过 / 隔天还认得 / 稳了。 */
+  mastery: LevelCounts
+  baseline: { beforeCorrect: number | null; afterCorrect: number | null; total: number }
+  gentleRestTipZh: string | null
 }

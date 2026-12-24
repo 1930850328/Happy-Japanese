@@ -2,6 +2,8 @@ import { X } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 
+import { BaselineResult, ExamResult } from '../components/ExamResult.tsx'
+import { BaselineIntro, ExamIntro } from '../components/ExamIntro.tsx'
 import { ExerciseView } from '../components/exercises/ExerciseView.tsx'
 import { KanaBonus } from '../components/exercises/KanaBonus.tsx'
 import { SessionResult } from '../components/SessionResult.tsx'
@@ -9,7 +11,9 @@ import { StudyShell } from '../components/StudyShell.tsx'
 import type { SessionOptions } from '../engine/index.ts'
 import { usePageTitle } from '../hooks/usePageTitle.ts'
 import { useStudySession } from '../hooks/useStudySession.ts'
-import { parseSessionParams, sessionUrl } from '../ui/sessionParams.ts'
+import { useStudyStore } from '../hooks/useStudyStore.ts'
+import { phaseLabel, phaseNote, phaseSegments } from '../ui/phase.ts'
+import { parseSessionParams } from '../ui/sessionParams.ts'
 
 export function StudySessionPage() {
   const { key, search } = useLocation()
@@ -19,7 +23,14 @@ export function StudySessionPage() {
 
 function SessionGate({ sessionKey, search }: { sessionKey: string; search: string }) {
   const [options] = useState(() => parseSessionParams(new URLSearchParams(search), Date.now()))
-  return options ? <SessionRunner sessionKey={sessionKey} options={options} search={search} /> : <Fallback title="没找到这节练习" note="地址可能不完整，回到地图重新选一组吧。" />
+  // 学过之后才来「留底」，记下的就不是学之前的水平了。
+  const [tooLate] = useState(() => {
+    const { baselineAnswers, completedSessions } = useStudyStore.getState().progress
+    return options?.mode === 'baseline' && baselineAnswers.before.length === 0 && completedSessions > 0
+  })
+  if (!options) return <Fallback title="没找到这节练习" note="地址可能不完整，回首页重新选一组吧。" />
+  if (tooLate) return <Fallback title="这个对比要在学之前做" note="你已经开始学了，直接往下学就好。" />
+  return <SessionRunner sessionKey={sessionKey} options={options} search={search} />
 }
 
 function Fallback({ title, note }: { title: string; note: string }) {
@@ -27,40 +38,55 @@ function Fallback({ title, note }: { title: string; note: string }) {
   return (
     <main className="st-session">
       <div className="st-body is-centered st-fallback"><h1>{title}</h1><p>{note}</p></div>
-      <div className="st-dock"><div className="st-dock-inner"><Link className="st-btn is-primary" to="/study">回到地图</Link></div></div>
+      <div className="st-dock"><div className="st-dock-inner"><Link className="st-btn is-primary" to="/study">回首页</Link></div></div>
     </main>
   )
 }
 
-/** 体验完接正课；看完单篇接着读同一级；其余继续当前范围，引擎会自动往后推进。 */
-function nextStep(options: SessionOptions, search: string): { url: string; label: string } {
-  if (options.mode === 'mixed_showcase') return { url: sessionUrl('recommended'), label: '开始今天这一节' }
-  if (options.mode === 'reading_level' && options.passageId) return { url: '/study/reader', label: '再挑一篇读' }
-  return { url: `/study/session${search}`, label: '继续下一节' }
-}
-
 function SessionRunner({ sessionKey, options, search }: { sessionKey: string; options: SessionOptions; search: string }) {
   const session = useStudySession(sessionKey, options)
+  const [started, setStarted] = useState(false)
+  const isRepeatBaseline = useStudyStore((state) => state.progress.baselineAnswers.before.length > 0)
   usePageTitle(session.plan.titleZh)
-  const { plan, index, stage, exercise } = session
+  const { plan, index, stage, exercise, outcome } = session
   const total = plan.exercises.length
   if (total === 0) return <Fallback title="这里暂时没有能练的内容" note="先学前面几组假名，内容就会出现。" />
 
-  const next = nextStep(options, search)
   const finished = session.log.length
+  const isTest = options.mode === 'exam' || options.mode === 'baseline'
+  const waiting = isTest && finished === 0 && !started
+  const note = exercise ? phaseNote(plan, index) : ''
+  const start = () => setStarted(true)
   return (
-    <main className="st-session">
+    <main className={`st-session ${isTest ? 'is-exam' : ''}`}>
       <header className="st-bar">
-        <Link to="/study" className="st-icon-btn" aria-label="退出这一节，进度已保存"><X size={22} aria-hidden /></Link>
-        <div className="st-bar-track" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={finished} aria-label="本节进度">
-          <span style={{ width: `${(finished / total) * 100}%` }} />
+        <Link to="/study" className="st-icon-btn" aria-label={isTest ? '退出，这次不算' : '退出这一课，答过的都已保存'}><X size={22} aria-hidden /></Link>
+        <div className="st-bar-track" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={finished} aria-label="进度">
+          {phaseSegments(plan, finished).map((segment, at) => (
+            <span key={at} style={{ flexGrow: segment.size }}><i style={{ width: `${(segment.done / segment.size) * 100}%` }} /></span>
+          ))}
         </div>
-        <span className="st-bar-kind">{exercise?.labelZh ?? (stage === 'egg' ? '小彩蛋' : '小结')}</span>
+        <span className="st-bar-kind">{exercise ? phaseLabel(plan, exercise) : stage === 'egg' ? '小彩蛋' : '小结'}</span>
         <span className="st-bar-count">{Math.min(index + 1, total)}/{total}</span>
       </header>
-      {exercise && <div key={exercise.id} className="st-stage"><ExerciseView exercise={exercise} onAnswer={session.answer} onNext={session.next} /></div>}
+      {waiting ? (
+        <div className="st-stage">
+          {options.mode === 'exam' ? <ExamIntro examId={options.examId} plan={plan} onStart={start} /> : <BaselineIntro again={isRepeatBaseline} onStart={start} />}
+        </div>
+      ) : exercise && (
+        <div key={exercise.id} className="st-stage">
+          {note && <p className="st-phase-note">{note}</p>}
+          <ExerciseView exercise={exercise} onAnswer={session.answer} onNext={session.next} />
+        </div>
+      )}
       {stage === 'egg' && plan.easterEgg && <div className="st-stage"><KanaBonus egg={plan.easterEgg} onNext={session.next} /></div>}
-      {stage === 'result' && <div className="st-stage"><SessionResult session={session} nextUrl={next.url} nextLabel={next.label} /></div>}
+      {stage === 'result' && (
+        <div className="st-stage">
+          {outcome?.kind === 'exam' ? <ExamResult outcome={outcome} />
+            : outcome?.kind === 'baseline' ? <BaselineResult stage={outcome.stage} session={session} />
+            : <SessionResult session={session} options={options} search={search} />}
+        </div>
+      )}
     </main>
   )
 }

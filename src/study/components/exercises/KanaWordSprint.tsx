@@ -21,6 +21,9 @@ export function KanaWordSprint({ exercise, onAnswer, onNext }: ExerciseProps<Kan
   const finished = attempts.length === words.length
   const showing = attempts[at] as Attempt | undefined
   const word = words[at]
+  const isExam = exercise.phase === 'exam'
+  /** 考试里不揭晓读音和意思。 */
+  const shown = isExam ? undefined : showing
 
   // 每个词单独计时，看答案的停顿不算进速度里。
   useEffect(() => {
@@ -62,23 +65,23 @@ export function KanaWordSprint({ exercise, onAnswer, onNext }: ExerciseProps<Kan
   return (
     <>
       <div className="st-body is-centered">
-        <div className="st-sprint-dots" role="img" aria-label={`第 ${at + 1} 个，共 ${words.length} 个`}>
+        {words.length > 1 && <div className="st-sprint-dots" role="img" aria-label={`第 ${at + 1} 个，共 ${words.length} 个`}>
           {words.map((item, index) => {
             const attempt = attempts[index] as Attempt | undefined
             return <span key={item.wordId} className={attempt ? (attempt.correct ? 'is-correct' : 'is-wrong') : index === at ? 'is-now' : ''} />
           })}
-        </div>
-        {!finished ? (
+        </div>}
+        {!finished || isExam ? (
           <>
-            <p className="st-prompt">连着读 4 个词，看到就选</p>
+            <p className="st-prompt">{words.length > 1 ? `连着读 ${words.length} 个词，看到就选` : exercise.promptZh}</p>
             <Ja serif as="div" className={`st-sprint-word ${word.surface.length > 5 ? 'is-long' : ''}`}>{word.surface}</Ja>
-            <p className={`st-slot is-word ${showing ? (showing.correct ? 'is-correct' : 'is-wrong') : ''}`} role="status">
-              {showing ? <>{word.romaji}<small>{word.meaningZh}</small></> : draft || <span aria-hidden />}
+            <p className={`st-slot is-word ${shown ? (shown.correct ? 'is-correct' : 'is-wrong') : ''}`} role="status">
+              {shown ? <>{word.romaji}<small>{word.meaningZh}</small></> : draft || <span aria-hidden />}
             </p>
             <div className="st-choices is-grid">
               {word.options.map((option) => (
                 <button key={`${at}-${option.id}`} type="button" disabled={Boolean(showing)} onClick={() => submit(option.text)}
-                  className={`st-choice is-romaji ${showing ? (option.id === word.answerId ? 'is-answer' : option.text === showing.text ? 'is-picked-wrong' : 'is-dim') : ''}`}>
+                  className={`st-choice is-romaji ${isExam && showing ? (option.text === showing.text ? 'is-chosen' : 'is-dim') : showing ? (option.id === word.answerId ? 'is-answer' : option.text === showing.text ? 'is-picked-wrong' : 'is-dim') : ''}`}>
                   {option.text}
                 </button>
               ))}
@@ -102,7 +105,7 @@ export function KanaWordSprint({ exercise, onAnswer, onNext }: ExerciseProps<Kan
           </Reveal>
         )}
       </div>
-      {finished && <ResultDock correct={wrong === 0} title={wrong === 0 ? '4 个全对' : `对了 ${words.length - wrong} 个，标出来的再看一眼`} onNext={onNext} />}
+      {finished && !isExam && <ResultDock correct={wrong === 0} title={wrong === 0 ? `${words.length} 个全对` : `对了 ${words.length - wrong} 个，标出来的再看一眼`} onNext={onNext} />}
     </>
   )
 }

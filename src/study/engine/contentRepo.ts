@@ -11,8 +11,10 @@ import type {
   SkeletonContent,
   VocabContent,
 } from '../../generated/content/types.ts'
+import { EXAM_RESERVED_PASSAGE_IDS } from './reserved.ts'
 import { createSegmenter } from './text.ts'
 import type { StudyModule } from './types.ts'
+import { vocabTierOf } from './vocab.ts'
 
 export interface ContentBundle {
   kana: KanaContent
@@ -35,6 +37,9 @@ function groupBy<T, K>(items: readonly T[], keyOf: (item: T) => K): Map<K, T[]> 
 
 const byId = <T extends { id: string }>(items: readonly T[]) => new Map(items.map((item) => [item.id, item]))
 
+/** 课程要教的假名：常用的，加上全部基础字（ヲ 虽少见，也算 46 个之一）。其余极低频的只放图鉴。 */
+export const isTaughtKana = (item: KanaItem) => item.tier === 'core' || item.category === 'base'
+
 /** 纯内容 → 只读索引。换一份内容（或测试用的小样本）只需传入另一个 bundle。 */
 export function createContentRepo(bundle: ContentBundle) {
   const { kana, skeleton, vocab, reading } = bundle
@@ -47,15 +52,20 @@ export function createContentRepo(bundle: ContentBundle) {
   const lexicon = new Set(
     [...kana.words.map((word) => word.surface), ...vocab.items.map((item) => item.surface)].filter((word) => /^[ぁ-ゖ]{2,}$/.test(word)),
   )
-  const coreKana = kana.kana.filter((item) => item.tier === 'core')
+  const reserved = new Set(EXAM_RESERVED_PASSAGE_IDS)
+  /** 平时能读的短文；毕业考专用的 5 篇不在内。 */
+  const regularPassages = reading.passages.filter((passage) => !reserved.has(passage.id))
+  const coreKana = kana.kana.filter(isTaughtKana)
   const moduleIds: Record<StudyModule, string[]> = {
     kana: coreKana.map((item) => item.id),
     skeleton: skeleton.points.map((point) => point.id),
     vocab: vocab.items.map((item) => item.id),
-    reading: reading.passages.map((passage) => passage.id),
+    reading: regularPassages.map((passage) => passage.id),
   }
   const moduleById = new Map<string, StudyModule>()
   for (const module of ['kana', 'skeleton', 'vocab', 'reading'] as const) for (const id of moduleIds[module]) moduleById.set(id, module)
+  // 考试用的短文也要能记分，只是不计入平时进度。
+  for (const id of reserved) moduleById.set(id, 'reading')
 
   return {
     ...bundle,
@@ -63,7 +73,7 @@ export function createContentRepo(bundle: ContentBundle) {
     kanaById: byId(kana.kana),
     kanaByChar,
     kanaByGroup: groupBy(kana.kana, (item) => item.group_id),
-    /** 只含主线必修；极低频假名不出题、不计进度。 */
+    /** 只含课程要教的；其余极低频假名不出题、不计进度。 */
     coreKanaByGroup: groupBy(coreKana, (item) => item.group_id),
     kanaByScript: groupBy(kana.kana, (item) => item.script),
     wordById: byId(kana.words),
@@ -82,10 +92,12 @@ export function createContentRepo(bundle: ContentBundle) {
     vocabById: byId(vocab.items),
     vocabByBatch: groupBy(vocab.items, (item) => item.batch_no),
     vocabByCategory: groupBy(vocab.items, (item) => item.category),
+    vocabByTier: groupBy(vocab.items, vocabTierOf),
 
     passageById: byId(reading.passages),
-    passagesByLevel: groupBy(reading.passages, (passage) => passage.level),
-    passagesByGenre: groupBy(reading.passages, (passage) => passage.genre),
+    regularPassages,
+    passagesByLevel: groupBy(regularPassages, (passage) => passage.level),
+    passagesByGenre: groupBy(regularPassages, (passage) => passage.genre),
     sourceById: byId(reading.sources),
 
     /** 每个模块计入进度的全部学习项，按教学顺序。 */

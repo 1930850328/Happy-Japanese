@@ -148,6 +148,8 @@ export interface EvidenceSegments {
 
 /** 证据太短时不再切碎，免得一个答案要点好几下。 */
 const KEEP_WHOLE_LENGTH = 6
+/** なければならない 这样的整串词尾是一个意思，再长也算一块。 */
+const ONE_ENDING = /^[ぁ-ゖ]+$/
 
 export function createSegmenter(lexicon: Lexicon) {
   const cutsOf = (text: string) => {
@@ -168,7 +170,8 @@ export function createSegmenter(lexicon: Lexicon) {
       if (!span || start < 0 || text.indexOf(span, start + 1) >= 0) return null
       const end = start + span.length
       const cuts = cutsOf(text)
-      if (span.length <= KEEP_WHOLE_LENGTH) for (const cut of [...cuts]) if (cut > start && cut < end) cuts.delete(cut)
+      if (span.length <= KEEP_WHOLE_LENGTH || ONE_ENDING.test(span)) for (const cut of [...cuts]) if (cut > start && cut < end) cuts.delete(cut)
+      // 证据落在长片段中间时，在它的两头强制切开：飲ま｜ない。
       cuts.add(start).add(end)
       const segments = toSegments(text, cuts)
       return {

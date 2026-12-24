@@ -1,5 +1,5 @@
-import { CATEGORIES } from './labels.ts'
-import { contentRepo, defaultRegistry, type ExerciseKind, type SessionOptions, type StudyModule } from '../engine/index.ts'
+import { CATEGORIES, TIERS } from './labels.ts'
+import { contentRepo, defaultRegistry, EXAM_IDS, type ExerciseKind, type SessionOptions, type StudyModule } from '../engine/index.ts'
 import type { ReadingLevel } from '../../generated/content/types.ts'
 
 /** 全站唯一拼会话地址的地方，和 parseSessionParams 成对。 */
@@ -25,6 +25,13 @@ export function parseSessionParams(query: URLSearchParams, now: number): Session
       return { mode: 'recommended', now }
     case 'mixed_showcase':
       return { mode: 'mixed_showcase', now }
+    case 'baseline':
+      return { mode: 'baseline', now }
+    case 'exam':
+    case 'weakness_drill': {
+      const examId = EXAM_IDS.find((id) => id === query.get('examId'))
+      return examId ? { mode: query.get('mode') === 'exam' ? 'exam' : 'weakness_drill', examId, now } : null
+    }
     case 'kana_group': {
       const groupId = query.get('groupId') ?? ''
       const kind = kindOf('kana')
@@ -40,12 +47,14 @@ export function parseSessionParams(query: URLSearchParams, now: number): Session
       const raw = query.get('category')
       const category = CATEGORIES.find((item) => item === raw)
       if ((batchNo !== undefined && !contentRepo.vocabByBatch.has(batchNo)) || (raw !== null && !category)) return null
-      return { mode: 'vocab_batch', batchNo, category, now }
+      const tier = TIERS.find((item) => item === query.get('tier'))
+      if (query.has('tier') && !tier) return null
+      return { mode: 'vocab_batch', batchNo, category, tier, now }
     }
     case 'reading_level': {
       const passageId = query.get('passageId') ?? undefined
       const level = int('level') as ReadingLevel | undefined
-      if (passageId !== undefined) return contentRepo.passageById.has(passageId) ? { mode: 'reading_level', passageId, now } : null
+      if (passageId !== undefined) return contentRepo.moduleIds.reading.includes(passageId) ? { mode: 'reading_level', passageId, now } : null
       return level === undefined || contentRepo.passagesByLevel.has(level) ? { mode: 'reading_level', level, now } : null
     }
     default:

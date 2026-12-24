@@ -1,8 +1,12 @@
-import { contentRepo, type ContentRepo } from './contentRepo.ts'
+import { contentRepo, isTaughtKana, type ContentRepo } from './contentRepo.ts'
+import { curriculumOf, LAST_HIRAGANA_ORDER, LAST_KANA_ORDER, STATIONS, type Lesson } from './curriculum.ts'
+import { dayKey, daysBetween, startOfDay } from './days.ts'
 import { DEFAULT_PRESET_ID, defaultRegistry, getPreset, type GeneratorRegistry } from './registry.ts'
 import type {
+  BaselineAnswer,
   CourseDesignPreset,
   Exercise,
+  ExamId,
   ExerciseResult,
   ItemProgress,
   LadderStage,
@@ -10,20 +14,32 @@ import type {
   StudyModule,
   UserProgressState,
 } from './types.ts'
+import { vocabTierOf } from './vocab.ts'
 
 const MINUTE = 60_000
-const DAY = 24 * 60 * MINUTE
-export const LAST_KANA_ORDER = 22
+/** 隔天还认得、稳了，分别要在几个不同自然日无提示答对。 */
+export const NEXT_DAY_DAYS = 2
+export const SOLID_DAYS = 3
+const MAX_DAYS_KEPT = 30
+/** 同一天学到第几课起，提醒一句可以歇歇。 */
+const REST_TIP_FROM = 2
 
-export const LEVELS: readonly MasteryLevel[] = ['unseen', 'learning', 'familiar', 'mastered']
+export const LEVELS: readonly MasteryLevel[] = ['unseen', 'seen_today', 'next_day', 'solid']
 export const levelRank = (level: MasteryLevel) => LEVELS.indexOf(level)
 
 export function createInitialProgress(now: number, presetId = DEFAULT_PRESET_ID): UserProgressState {
   return {
-    version: 1,
+    version: 2,
     items: {},
     completedSessions: 0,
     totalStudySeconds: 0,
+    todayDate: '',
+    todaySessionsCount: 0,
+    previousDay: null,
+    lastSessionAt: null,
+    priorityWarmupIds: [],
+    exams: {},
+    baselineAnswers: { before: [], after: [] },
     unlockedKanaGroupOrder: 1,
     activePresetId: presetId,
     updatedAt: now,
@@ -32,38 +48,84 @@ export function createInitialProgress(now: number, presetId = DEFAULT_PRESET_ID)
 
 export function createItemProgress(id: string, module: StudyModule): ItemProgress {
   return {
-    id, module, level: 'unseen', seenCount: 0, correctCount: 0, wrongCount: 0, streak: 0,
+    id, module, level: 'unseen', distinctDays: [], seenCount: 0, correctCount: 0, wrongCount: 0, streak: 0,
     avgRtMs: null, hintCount: 0, lastSeenAt: null, nextDueAt: null, hardEvidencePassed: false,
   }
 }
 
 export const levelOf = (progress: UserProgressState, id: string): MasteryLevel => progress.items[id]?.level ?? 'unseen'
 
+/** 见过（看过讲解或答过题），不代表认得。 */
+export const hasMet = (progress: UserProgressState, id: string) => (progress.items[id]?.seenCount ?? 0) > 0
+
 export function stageOf(item: ItemProgress | undefined): LadderStage {
-  switch (item?.level) {
-    case 'learning': return item.streak >= 1 ? 2 : 1
-    case 'familiar': return 3
-    case 'mastered': return 4
-    default: return 0
+  if (!item || item.seenCount === 0) return 0
+  switch (item.level) {
+    case 'unseen': return 1
+    case 'seen_today': return item.streak >= 2 ? 3 : 2
+    case 'next_day': return 3
+    case 'solid': return 4
   }
 }
 
-export const isDue = (item: ItemProgress | undefined, now: number) =>
-  item !== undefined && item.level !== 'unseen' && item.nextDueAt !== null && item.nextDueAt <= now
+export const isDue = (item: ItemProgress | undefined, now: number) => item !== undefined && item.nextDueAt !== null && item.nextDueAt <= now
 
-/** 已经整组见过的假名组数：决定推荐模式能用哪些句子和词。 */
-export function learnedKanaOrder(progress: UserProgressState, repo: ContentRepo = contentRepo): number {
-  const current = repo.kana.groups.find((group) => group.order_no === progress.unlockedKanaGroupOrder)
-  const seenAll = (repo.coreKanaByGroup.get(current?.id ?? '') ?? []).every((item) => levelOf(progress, item.id) !== 'unseen')
-  return seenAll ? progress.unlockedKanaGroupOrder : progress.unlockedKanaGroupOrder - 1
+// ---------------------------------------------------------------- 路线
+
+export const isExamPassed = (progress: UserProgressState, examId: ExamId) => progress.exams[examId]?.passed ?? false
+
+/** 前几站算已达标。考过后面的站，前面的站一并算过（跳级）。 */
+export const clearedStationCount = (progress: UserProgressState) => STATIONS.findLastIndex((station) => isExamPassed(progress, station.examId)) + 1
+
+function clearedKanaOrder(progress: UserProgressState): number {
+  const cleared = clearedStationCount(progress)
+  return cleared >= 2 ? LAST_KANA_ORDER : cleared === 1 ? LAST_HIRAGANA_ORDER : 0
 }
+
+const knownShare = (progress: UserProgressState, ids: readonly string[]) =>
+  ids.length === 0 ? 1 : ids.filter((id) => levelOf(progress, id) !== 'unseen').length / ids.length
+
+/** 整课都见过，且大部分当课答对过。个别没记住的交给热身，不卡住下一课。 */
+export const isLessonDone = (progress: UserProgressState, lesson: Lesson, ratio: number) =>
+  lesson.itemIds.every((id) => hasMet(progress, id)) && knownShare(progress, lesson.itemIds) >= ratio
+
+/** 用户可以当作认识的假名：见过的，加上考试跳过的。 */
+export function knownKana(progress: UserProgressState, repo: ContentRepo = contentRepo): Set<string> {
+  const cleared = clearedKanaOrder(progress)
+  return new Set(repo.kana.kana.filter((item) => isTaughtKana(item) && (hasMet(progress, item.id) || repo.groupOrder(item.group_id) <= cleared)).map((item) => item.char))
+}
+
+/** 从第一组起连续整组见过的假名组数：决定推荐模式能用哪些句子和词。 */
+export function learnedKanaOrder(progress: UserProgressState, repo: ContentRepo = contentRepo): number {
+  let order = clearedKanaOrder(progress)
+  for (const group of repo.kana.groups.slice(order)) {
+    if (!(repo.coreKanaByGroup.get(group.id) ?? []).every((item) => hasMet(progress, item.id))) break
+    order = group.order_no
+  }
+  return order
+}
+
+function unlockGroups(progress: UserProgressState, preset: CourseDesignPreset, repo: ContentRepo): number {
+  let order = Math.max(progress.unlockedKanaGroupOrder, Math.min(LAST_KANA_ORDER, clearedKanaOrder(progress) + 1))
+  while (order < LAST_KANA_ORDER) {
+    const group = repo.kana.groups.find((entry) => entry.order_no === order)
+    const lessons = curriculumOf(repo).filter((lesson) => lesson.groupId === group?.id)
+    // 有基础字的组只看基础字：浊音攒到后面的课，不挡下一组。
+    const base = lessons.filter((lesson) => lesson.id.endsWith('_base'))
+    if (!(base.length > 0 ? base : lessons).every((lesson) => knownShare(progress, lesson.itemIds) >= preset.unlockNextGroupRatio)) break
+    order += 1
+  }
+  return order
+}
+
+// ---------------------------------------------------------------- 记分
 
 /**
  * 下一次间隔（天）。上次的间隔直接由 nextDueAt - lastSeenAt 得出，不另存字段。
  * 没到期就反复刷同一题，间隔保持不变，避免一天之内冲到 30 天。
  */
 function nextIntervalDays(item: ItemProgress, now: number, steps: readonly number[]): number {
-  const last = item.lastSeenAt !== null && item.nextDueAt !== null ? (item.nextDueAt - item.lastSeenAt) / DAY : 0
+  const last = item.lastSeenAt !== null && item.nextDueAt !== null ? daysBetween(item.lastSeenAt, item.nextDueAt) : 0
   if (last < steps[0]) return steps[0]
   const held = steps.filter((step) => step <= last).at(-1) ?? steps[0]
   return isDue(item, now) ? (steps.find((step) => step > last) ?? steps[steps.length - 1]) : held
@@ -75,86 +137,77 @@ interface Answer {
   hintUsed: boolean
   isHardEvidence: boolean
   isExposure: boolean
+  /** 片假名技能词：没错过就不排复习。 */
+  reviewOnlyAfterMistake: boolean
   now: number
 }
+
+const levelByDays = (days: number, hardEvidence: boolean): MasteryLevel =>
+  days >= SOLID_DAYS && hardEvidence ? 'solid' : days >= NEXT_DAY_DAYS ? 'next_day' : 'seen_today'
+
+const higher = (a: MasteryLevel, b: MasteryLevel) => (levelRank(a) >= levelRank(b) ? a : b)
 
 function updateItem(item: ItemProgress, answer: Answer, preset: CourseDesignPreset): ItemProgress {
   const { now } = answer
   const seen = { ...item, seenCount: item.seenCount + 1, hintCount: item.hintCount + (answer.hintUsed ? 1 : 0) }
-  const retryAt = now + preset.retryAfterMinutes * MINUTE
-
-  if (answer.isExposure)
-    // 重看讲解卡不算复习，不动已有的到期时间。
-    return item.level === 'unseen' ? { ...seen, level: 'learning', lastSeenAt: now, nextDueAt: retryAt } : seen
+  // 只看了讲解卡：记下见过，不算认得，也不动复习时间。
+  if (answer.isExposure) return { ...seen, lastSeenAt: item.lastSeenAt ?? now }
 
   const avgRtMs = answer.rtMs === null ? item.avgRtMs : Math.round(item.avgRtMs === null ? answer.rtMs : item.avgRtMs * 0.7 + answer.rtMs * 0.3)
 
-  if (!answer.correct)
+  if (!answer.correct) {
+    const level: MasteryLevel = item.level === 'solid' ? 'next_day' : item.level === 'unseen' ? 'unseen' : 'seen_today'
     return {
       ...seen,
-      level: item.level === 'mastered' ? 'familiar' : 'learning',
+      level,
+      // 日期跟着等级一起退：想回到原来的等级，必须再隔一天答对，当天补对不算。
+      distinctDays: level === 'next_day' ? item.distinctDays.slice(-1) : [],
       wrongCount: item.wrongCount + 1,
       streak: 0,
       avgRtMs,
       lastSeenAt: now,
-      nextDueAt: retryAt,
+      nextDueAt: now + preset.retryAfterMinutes * MINUTE,
       hardEvidencePassed: false,
     }
+  }
 
+  const schedule = (days: number) => (answer.reviewOnlyAfterMistake && item.wrongCount === 0 ? null : startOfDay(now, days))
   const correctCount = item.correctCount + 1
   if (answer.hintUsed)
-    // 靠提示答对：不升级、不加连胜，明天再看一次。
-    return {
-      ...seen,
-      level: item.level === 'unseen' ? 'learning' : item.level,
-      correctCount,
-      avgRtMs,
-      lastSeenAt: now,
-      nextDueAt: now + preset.intervalDays[0] * DAY,
-    }
+    // 靠提示答对：最多算今天认过，不记日期、不加连胜，明天再看一次。
+    return { ...seen, level: higher(item.level, 'seen_today'), correctCount, avgRtMs, lastSeenAt: now, nextDueAt: schedule(preset.intervalDays[0]) }
 
-  const streak = item.streak + 1
-  const rule = preset.ladder[item.module]
-  let level = item.level
-  // 一次最多升一级，所以 mastered 之前必然先稳定在 familiar。
-  if (level === 'unseen') level = 'learning'
-  else if (level === 'learning' && streak >= rule.familiarStreak) level = 'familiar'
-  else if (level === 'familiar' && answer.isHardEvidence && streak >= rule.masteredStreak) level = 'mastered'
+  const distinctDays = [...new Set([...item.distinctDays, dayKey(now)])].sort().slice(-MAX_DAYS_KEPT)
+  const hardEvidencePassed = item.hardEvidencePassed || answer.isHardEvidence
   return {
     ...seen,
-    level,
+    level: higher(item.level, levelByDays(distinctDays.length, hardEvidencePassed)),
+    distinctDays,
     correctCount,
-    streak,
+    streak: item.streak + 1,
     avgRtMs,
     lastSeenAt: now,
-    nextDueAt: now + nextIntervalDays(item, now, preset.intervalDays) * DAY,
-    hardEvidencePassed: item.hardEvidencePassed || answer.isHardEvidence,
+    nextDueAt: schedule(nextIntervalDays(item, now, preset.intervalDays)),
+    hardEvidencePassed,
   }
 }
 
-function unlockGroups(progress: UserProgressState, preset: CourseDesignPreset, repo: ContentRepo): number {
-  let order = progress.unlockedKanaGroupOrder
-  while (order < LAST_KANA_ORDER) {
-    const group = repo.kana.groups.find((entry) => entry.order_no === order)
-    const kana = repo.coreKanaByGroup.get(group?.id ?? '') ?? []
-    const steady = kana.filter((item) => levelRank(levelOf(progress, item.id)) >= 2).length
-    if (steady < kana.length * preset.unlockNextGroupRatio) break
-    order += 1
-  }
-  return order
+export interface ProgressDeps {
+  registry?: GeneratorRegistry
+  repo?: ContentRepo
+  preset?: CourseDesignPreset
 }
 
 /** 纯函数：不修改传入的 progress。是否硬证据以注册表为准，不信任调用方。 */
-export function applyExerciseResult(
-  progress: UserProgressState,
-  result: ExerciseResult,
-  deps: { registry?: GeneratorRegistry; repo?: ContentRepo; preset?: CourseDesignPreset } = {},
-): UserProgressState {
+export function applyExerciseResult(progress: UserProgressState, result: ExerciseResult, deps: ProgressDeps = {}): UserProgressState {
   const { registry = defaultRegistry, repo = contentRepo, preset = getPreset(progress.activePresetId) } = deps
   const generator = registry.get(result.generatorId)
+  const isExposure = generator?.isExposure ?? false
   const items = { ...progress.items }
+  const recovered = new Set<string>()
   for (const { itemId, correct, rtMs } of result.items) {
     if (repo.moduleById.get(itemId) !== result.module) continue
+    const word = repo.vocabById.get(itemId)
     items[itemId] = updateItem(
       items[itemId] ?? createItemProgress(itemId, result.module),
       {
@@ -162,15 +215,27 @@ export function applyExerciseResult(
         rtMs,
         hintUsed: result.hintUsed,
         isHardEvidence: generator?.isHardEvidence ?? false,
-        isExposure: generator?.isExposure ?? false,
+        isExposure,
+        reviewOnlyAfterMistake: word !== undefined && vocabTierOf(word) === 'katakana_skill',
         now: result.answeredAt,
       },
       preset,
     )
+    if (correct && !result.hintUsed && !isExposure) recovered.add(itemId)
   }
-  const next = { ...progress, items, updatedAt: result.answeredAt }
+  const next = { ...progress, items, priorityWarmupIds: progress.priorityWarmupIds.filter((id) => !recovered.has(id)), updatedAt: result.answeredAt }
   return { ...next, unlockedKanaGroupOrder: unlockGroups(next, preset, repo) }
 }
+
+/** 考过阶段考试后重新计算开放到哪一组。 */
+export const refreshUnlocks = (progress: UserProgressState, deps: ProgressDeps = {}): UserProgressState => ({
+  ...progress,
+  unlockedKanaGroupOrder: unlockGroups(progress, deps.preset ?? getPreset(progress.activePresetId), deps.repo ?? contentRepo),
+})
+
+/** 出关检验重考两次仍不稳的项：排到下次热身最前面。 */
+export const parkForWarmup = (progress: UserProgressState, itemIds: readonly string[]): UserProgressState =>
+  itemIds.length === 0 ? progress : { ...progress, priorityWarmupIds: [...new Set([...progress.priorityWarmupIds, ...itemIds])] }
 
 /** 把一次作答换算成逐项结果。连读冲刺的反应时折算成每个字的用时。 */
 export function toExerciseResult(
@@ -203,11 +268,45 @@ export function judgeEvidence(
   return chosen.size === needed.length && needed.every((index) => chosen.has(index))
 }
 
-export function completeSession(progress: UserProgressState, input: { seconds: number; now: number }): UserProgressState {
+// ---------------------------------------------------------------- 每天学了几课
+
+export const sessionsOn = (progress: UserProgressState, now: number) => (progress.todayDate === dayKey(now) ? progress.todaySessionsCount : 0)
+
+/** 今天之前那个学习日如果就是昨天，返回昨天学了几课。 */
+export function sessionsYesterday(progress: UserProgressState, now: number): number {
+  const yesterday = dayKey(startOfDay(now, -1))
+  if (progress.todayDate === yesterday) return progress.todaySessionsCount
+  return progress.todayDate === dayKey(now) && progress.previousDay?.date === yesterday ? progress.previousDay.count : 0
+}
+
+/** 只是提醒，任何时候都能接着学。 */
+export function gentleRestTip(progress: UserProgressState, now: number): string | null {
+  const count = sessionsOn(progress, now)
+  return count < REST_TIP_FROM ? null : `今天已经学了 ${count} 课。想继续随时可以；歇一晚再来，会记得更牢。`
+}
+
+export function completeSession(progress: UserProgressState, input: { seconds: number; now: number; weaknessDrillExamId?: ExamId }): UserProgressState {
+  const { now, weaknessDrillExamId } = input
+  const today = dayKey(now)
+  const sameDay = progress.todayDate === today
+  const drilled = weaknessDrillExamId && progress.exams[weaknessDrillExamId]
   return {
     ...progress,
     completedSessions: progress.completedSessions + 1,
     totalStudySeconds: progress.totalStudySeconds + Math.max(0, Math.round(input.seconds)),
-    updatedAt: input.now,
+    todayDate: today,
+    todaySessionsCount: sameDay ? progress.todaySessionsCount + 1 : 1,
+    previousDay: sameDay || progress.todayDate === '' ? progress.previousDay : { date: progress.todayDate, count: progress.todaySessionsCount },
+    lastSessionAt: now,
+    exams: weaknessDrillExamId && drilled ? { ...progress.exams, [weaknessDrillExamId]: { ...drilled, drilledAt: now } } : progress.exams,
+    updatedAt: now,
   }
+}
+
+// ---------------------------------------------------------------- 学前学后对比
+
+/** 学之前的成绩只记第一次；学之后的可以更新。 */
+export function recordBaseline(progress: UserProgressState, stage: 'before' | 'after', answers: readonly BaselineAnswer[]): UserProgressState {
+  if (stage === 'before' && progress.baselineAnswers.before.length > 0) return progress
+  return { ...progress, baselineAnswers: { ...progress.baselineAnswers, [stage]: [...answers] } }
 }

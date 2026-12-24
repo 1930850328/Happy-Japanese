@@ -10,14 +10,15 @@ import { ExampleSentence, MeaningChoices, WordAnswer } from './vocabShared.tsx'
 export function VocabKatakanaDecode({ exercise, onAnswer, onNext }: ExerciseProps<VocabKatakanaDecodeExercise>) {
   const [picked, setPicked] = useState<string | null>(null)
   const [hinted, setHinted] = useState(false)
-  const done = picked !== null
+  const isExam = exercise.phase === 'exam'
+  const done = picked !== null && !isExam
   return (
     <>
       <div className="st-body">
         <p className="st-prompt">{exercise.promptZh}</p>
         <div className="st-paper st-decode">
           <Ja as="p" className={`st-decode-word ${exercise.surface.length > 6 ? 'is-long' : ''}`}>{exercise.surface}</Ja>
-          {hinted || done ? (
+          {isExam ? null : hinted || done ? (
             <div className="st-sound">
               <ul>{exercise.soundHint.map((part, index) => <li key={index}><Ja>{part.unit}</Ja><small>{part.unit === 'ー' ? '拉长' : part.unit === 'ッ' ? '停一拍' : part.romajiLabel}</small></li>)}</ul>
               <SpeakButton text={exercise.surface} />

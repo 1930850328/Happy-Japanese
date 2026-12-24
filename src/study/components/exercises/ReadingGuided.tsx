@@ -21,7 +21,7 @@ export function ReadingGuided({ exercise, onAnswer, onNext }: ExerciseProps<Read
     setOpen(open.includes(kind) ? open.filter((item) => item !== kind) : [...open, kind])
     if (kind !== 'structure') setSeenMeaning(true)
   }
-  const hints = exercise.hints.filter((hint) => hint.available)
+  const hints = exercise.hints.filter((hint) => hint.available && (hint.kind !== 'restored' || exercise.hasRestored))
   return (
     <>
       <div className="st-body">

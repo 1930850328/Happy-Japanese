@@ -13,7 +13,7 @@ export function KanaIntro({ exercise, onAnswer, onNext }: ExerciseProps<KanaIntr
         <p className="st-prompt">{exercise.promptZh}</p>
         <article className="st-paper st-intro">
           <div className="st-intro-top">
-            {exercise.pairChar ? <span className="st-pair">{pairName}<Ja serif>{exercise.pairChar}</Ja></span> : <span />}
+            {exercise.showPairChar ? <span className="st-pair">{pairName}<Ja serif>{exercise.pairChar}</Ja></span> : <span />}
             <SpeakButton text={exercise.sampleWords.length > 0 && /[っッー]/.test(exercise.char) ? exercise.sampleWords[0].surface : exercise.char} />
           </div>
           <Ja serif as="div" className="st-intro-char">{exercise.char}</Ja>
@@ -28,7 +28,7 @@ export function KanaIntro({ exercise, onAnswer, onNext }: ExerciseProps<KanaIntr
           <p className="st-mnemonic">{exercise.mnemonicZh}</p>
           {exercise.note && <p className="st-fine">{exercise.note}</p>}
         </article>
-        <section className="st-samples">
+        {exercise.sampleWords.length > 0 && <section className="st-samples">
           <h3>已经能拼出这些词</h3>
           <ul>
             {exercise.sampleWords.map((word) => (
@@ -40,7 +40,7 @@ export function KanaIntro({ exercise, onAnswer, onNext }: ExerciseProps<KanaIntr
               </li>
             ))}
           </ul>
-        </section>
+        </section>}
       </div>
       <Dock>
         <DockButton enter onClick={() => { onAnswer({ correct: true, rtMs: elapsed() }); onNext() }}>记住了，继续</DockButton>

@@ -24,21 +24,23 @@ export function KanaConfusableDuel({ exercise, onAnswer, onNext }: ExerciseProps
   const [picked, setPicked] = useState<{ id: string; ms: number } | null>(null)
   const elapsed = useReactionTimer()
   const correct = picked?.id === exercise.answerId
+  const isExam = exercise.phase === 'exam'
+  const revealed = isExam ? null : picked
   return (
     <>
       <div className="st-body is-centered">
         <div className="st-duel-head">
           {exercise.isKanjiLookalike ? <span className="st-badge is-amber">假名撞汉字</span> : <span className="st-badge">长得很像</span>}
-          <Stopwatch elapsed={elapsed} stoppedMs={picked?.ms ?? null} limitMs={exercise.timeLimitMs} />
+          {!isExam && <Stopwatch elapsed={elapsed} stoppedMs={picked?.ms ?? null} limitMs={exercise.timeLimitMs} />}
         </div>
         <p className="st-prompt is-strong">{exercise.promptZh}</p>
-        <ChoiceGrid layout="duel" ja options={exercise.options} answerId={exercise.answerId} picked={picked?.id ?? null}
+        <ChoiceGrid silent={isExam} layout="duel" ja options={exercise.options} answerId={exercise.answerId} picked={picked?.id ?? null}
           onPick={(id) => {
             const ms = elapsed()
             setPicked({ id, ms })
             onAnswer({ correct: id === exercise.answerId, rtMs: ms })
           }} />
-        {picked && (
+        {revealed && (
           <Reveal title="怎么分" tone={exercise.isKanjiLookalike ? 'amber' : 'plain'}>
             <p className="st-tip">{exercise.tipZh}</p>
             <ul className="st-contrast-words">
@@ -47,7 +49,7 @@ export function KanaConfusableDuel({ exercise, onAnswer, onNext }: ExerciseProps
           </Reveal>
         )}
       </div>
-      {picked && <ResultDock correct={correct} title={correct && picked.ms <= exercise.timeLimitMs / 2 ? '一眼就认出来了' : undefined} onNext={onNext} />}
+      {revealed && <ResultDock correct={correct} title={correct && revealed.ms <= exercise.timeLimitMs / 2 ? '一眼就认出来了' : undefined} onNext={onNext} />}
     </>
   )
 }
