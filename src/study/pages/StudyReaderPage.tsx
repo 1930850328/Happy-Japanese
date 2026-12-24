@@ -13,6 +13,7 @@ import { contentRepo as repo, EXAM_RESERVED_PASSAGE_IDS, type UserProgressState 
 import { usePageTitle } from '../hooks/usePageTitle.ts'
 import { useReactionTimer } from '../hooks/useReactionTimer.ts'
 import { useStudyStore } from '../hooks/useStudyStore.ts'
+import { feel } from '../ui/feel.ts'
 import { GENRE_LABEL, GENRES, READING_LEVELS } from '../ui/labels.ts'
 import { buildReaderPassage, type ReaderPassage } from '../ui/readingExercises.ts'
 
@@ -142,6 +143,7 @@ function ReaderCheck({ reader, helped }: { reader: ReaderPassage; helped: boolea
   const [withHelp, setWithHelp] = useState(false)
   const evidence = useEvidence(check, (correct) => {
     setWithHelp(helped)
+    feel(correct ? 'right' : 'wrong')
     // 和练习里的顺序一致：先记「读过」，再记理解题。
     record(guided, { correct: true, hintUsed: helped })
     record(check, { correct, rtMs: elapsed(), hintUsed: helped })

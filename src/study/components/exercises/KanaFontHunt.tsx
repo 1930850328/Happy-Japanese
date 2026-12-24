@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import type { KanaFontHuntExercise } from '../../engine/index.ts'
 import { useReactionTimer } from '../../hooks/useReactionTimer.ts'
+import { feel } from '../../ui/feel.ts'
 import { Ja, SpeakButton } from '../common.tsx'
 import { Dock, DockButton, ResultDock } from './Dock.tsx'
 import type { ExerciseProps } from './types.ts'
@@ -28,6 +29,8 @@ export function KanaFontHunt({ exercise, onAnswer, onNext }: ExerciseProps<KanaF
     const next = [...tapped, index]
     setTapped(next)
     if (exercise.targetIndexes.every((target) => next.includes(target))) finish(next)
+    else if (exercise.cells[index].isTarget) feel('light', { step: found })
+    else feel('wrong')
   }
 
   return (

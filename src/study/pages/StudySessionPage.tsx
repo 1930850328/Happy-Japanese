@@ -1,4 +1,4 @@
-import { X } from 'lucide-react'
+import { Flame, X } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 
@@ -11,7 +11,7 @@ import { SessionResult } from '../components/SessionResult.tsx'
 import { StudyShell } from '../components/StudyShell.tsx'
 import type { SessionOptions } from '../engine/index.ts'
 import { usePageTitle } from '../hooks/usePageTitle.ts'
-import { useStudySession } from '../hooks/useStudySession.ts'
+import { comboOf, useStudySession } from '../hooks/useStudySession.ts'
 import { useStudyStore } from '../hooks/useStudyStore.ts'
 import { phaseLabel, phaseNote, phaseSegments } from '../ui/phase.ts'
 import { isFirstVisit } from '../ui/route.ts'
@@ -61,6 +61,7 @@ function SessionRunner({ sessionKey, options, search }: { sessionKey: string; op
   const waiting = (isTest || isFirstLesson) && finished === 0 && !started
   const note = exercise ? phaseNote(plan, index) : ''
   const start = () => setStarted(true)
+  const combo = !isTest && exercise && finished > index && !exercise.isExposure ? comboOf(session.log) : 0
   return (
     <main className={`st-session ${isTest ? 'is-exam' : ''}`}>
       <header className="st-bar">
@@ -73,6 +74,7 @@ function SessionRunner({ sessionKey, options, search }: { sessionKey: string; op
         <span className="st-bar-kind">{waiting && isFirstLesson ? '先猜一句' : exercise ? phaseLabel(plan, exercise) : stage === 'egg' ? '小彩蛋' : '小结'}</span>
         <span className="st-bar-count">{Math.min(index + 1, total)}/{total}</span>
       </header>
+      {combo >= 3 && <p key={combo} className="st-combo"><Flame size={18} aria-hidden />连对 {combo}</p>}
       {waiting ? (
         <div className="st-stage">
           {isFirstLesson ? <FirstLessonIntro plan={plan} onStart={start} /> : options.mode === 'exam' ? <ExamIntro examId={options.examId} plan={plan} onStart={start} /> : <BaselineIntro again={isRepeatBaseline} onStart={start} />}

@@ -23,12 +23,20 @@ async function seed(page: Page, progress: Record<string, unknown>) {
 }
 const saved = async (page: Page) => JSON.parse((await page.evaluate((key) => localStorage.getItem(key), PROGRESS_KEY))!)
 
-/** 零横向溢出；按钮和链接的热区不小于 44px（正文内嵌的可点文字除外）。 */
-async function checkLayout(page: Page, where: string) {
-  // 等入场动画真正结束再量，比固定等待又快又准；一直循环的光标闪烁不算。
-  const problems = await page.evaluate(async () => {
+/** 等页面挂载好、有尽头的入场动画放完；一直循环的（光标、星星、灯笼）不算。 */
+async function settle(page: Page) {
+  await expect(page.locator('.st-root main')).toBeVisible()
+  await page.evaluate(async () => {
     await new Promise((resolve) => requestAnimationFrame(resolve))
     await Promise.allSettled(document.getAnimations().filter((item) => item.effect?.getComputedTiming().endTime !== Infinity).map((item) => item.finished))
+  })
+}
+
+/** 零横向溢出；按钮和链接的热区不小于 44px（正文内嵌的可点文字除外）。 */
+async function checkLayout(page: Page, where: string) {
+  // 等入场动画真正结束再量，比固定等待又快又准。
+  await settle(page)
+  const problems = await page.evaluate(() => {
     const issues: string[] = []
     if (document.documentElement.scrollWidth > window.innerWidth) issues.push(`页面横向溢出 ${document.documentElement.scrollWidth}`)
     for (const node of document.querySelectorAll('.st-body')) if (node.scrollWidth > node.clientWidth + 1) issues.push(`正文横向溢出 ${node.scrollWidth}`)
@@ -43,8 +51,10 @@ async function checkLayout(page: Page, where: string) {
   expect(problems, where).toEqual([])
 }
 
+
 /** 首页不用滚动：所有内容都在底部导航上方。 */
 async function checkOneScreen(page: Page) {
+  await settle(page)
   const last = await page.locator('main > :last-child').boundingBox()
   const nav = await page.locator('.st-nav').boundingBox()
   expect(last!.y + last!.height).toBeLessThanOrEqual(nav!.y)
@@ -320,6 +330,66 @@ test.describe('日语只读课 · 新版 /study', () => {
     await page.goto('/study/kana')
     await page.getByRole('button', { name: /平假名/ }).click()
     await expect(page.getByRole('group', { name: '46 个基础字' }).locator('.is-lit')).toHaveCount(46)
+  })
+
+  /** 记下每次震动的强弱；真机的感觉测不了，只核对该震的时候震了。 */
+  const spyVibrate = (page: Page) => page.addInitScript(() => {
+    const calls: unknown[] = []
+    Object.assign(window, { buzzes: calls })
+    navigator.vibrate = (pattern) => calls.push(pattern) > 0
+  })
+  const buzzes = (page: Page) => page.evaluate(() => (window as unknown as { buzzes: unknown[] }).buzzes.splice(0))
+
+  test('手感：点按、答对、答错各不相同；考试不泄露对错；设置里能关', async ({ page }) => {
+    await spyVibrate(page)
+    await page.goto('/study/session?mode=kana_group&groupId=h03&kind=kana_choice')
+    await expect(page.locator('.st-stage')).toBeVisible()
+    expect(await buzzes(page)).toEqual([])
+    const { plan } = await snapshot(page)
+    await pickOption(page, plan.exercises[0], true)
+    expect(await buzzes(page)).toEqual([[14, 46, 24]])
+    await page.waitForTimeout(300)
+    await primary(page).click()
+    expect(await buzzes(page)).toEqual([8])
+    await pickOption(page, plan.exercises[1], false)
+    expect(await buzzes(page)).toEqual([[38, 60, 38]])
+
+    await page.goto('/study/session?mode=exam&examId=exam_hiragana')
+    await expect(page.getByRole('button', { name: '开始考试' })).toBeVisible()
+    await page.waitForTimeout(300)
+    await page.getByRole('button', { name: '开始考试' }).click()
+    await buzzes(page)
+    for (const right of [true, false]) {
+      await solveExam(page, right)
+      const felt = await buzzes(page)
+      expect(felt.at(-1)).toBe(12)
+      expect(felt.every((pattern) => typeof pattern === 'number')).toBe(true)
+    }
+
+    await page.goto('/study/settings')
+    await page.getByRole('switch', { name: '震动' }).click()
+    await page.getByRole('switch', { name: '音效' }).click()
+    await buzzes(page)
+    await page.reload()
+    await expect(page.getByRole('switch', { name: '震动' })).toHaveAttribute('aria-checked', 'false')
+    await page.getByRole('button', { name: /速刷检验版/ }).click()
+    expect(await buzzes(page)).toEqual([])
+  })
+
+  test('点灯：新学会的当面亮一次，看过就不重放；减弱动态时直接亮好', async ({ page }) => {
+    const item = { module: 'kana', level: 'seen_today', distinctDays: ['2026-12-01'], seenCount: 2, correctCount: 2, streak: 2, lastSeenAt: Date.now() }
+    await seed(page, { items: { h_i: { id: 'h_i', ...item }, h_na: { id: 'h_na', ...item } } })
+    await expect(page.locator('.st-map .is-fresh')).toHaveText(['い', 'な'])
+    await expect(page.locator('.st-home-map')).toContainText('亮了 2 / 46')
+    await page.reload()
+    await expect(page.locator('.st-map .is-lit')).toHaveCount(2)
+    await expect(page.locator('.st-map .is-fresh')).toHaveCount(0)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.evaluate(() => localStorage.removeItem('happy-japanese.study.lamps-seen.v1'))
+    await page.reload()
+    await expect(page.locator('.st-home-map')).toContainText('亮了 2 / 46')
+    await page.waitForTimeout(100)
+    expect(await page.evaluate(() => document.getAnimations().filter((animation) => animation.playState === 'running').length)).toBe(0)
   })
 
   test('第二天：先复习再学新；积压太多时当天只巩固', async ({ page }) => {

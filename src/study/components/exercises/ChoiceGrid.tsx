@@ -18,7 +18,7 @@ export function ChoiceGrid({ options, answerId, picked, onPick, layout = 'grid',
     onPick(option.id)
     return true
   })
-  const stateOf = (id: string) => (picked === null ? '' : silent ? (id === picked ? 'is-chosen' : 'is-dim') : id === answerId ? 'is-answer' : id === picked ? 'is-picked-wrong' : 'is-dim')
+  const stateOf = (id: string) => (picked === null ? '' : silent ? (id === picked ? 'is-chosen' : 'is-dim') : id === answerId ? (id === picked ? 'is-answer is-hit' : 'is-answer') : id === picked ? 'is-picked-wrong' : 'is-dim')
   return (
     <div className={`st-choices is-${layout}`}>
       {options.map((option) => (
