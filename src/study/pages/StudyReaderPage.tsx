@@ -27,7 +27,7 @@ function Reader() {
   const level = READING_LEVELS.find((item) => String(item.level) === query.get('level'))?.level ?? 0
   const genre: ReadingGenre | '' = GENRES.find((item) => item === query.get('genre')) ?? ''
   const id = query.get('id')
-  const passages = repo.reading.passages.filter((passage) => (level === 0 || passage.level === level) && (genre === '' || passage.genre === genre))
+  const passages = repo.regularPassages.filter((passage) => (level === 0 || passage.level === level) && (genre === '' || passage.genre === genre))
 
   /** 筛选和当前篇目都放在地址里：刷新、后退、分享都不会丢。 */
   const urlFor = (next: { level?: number; genre?: string; id?: string }) => {
@@ -63,11 +63,11 @@ function Reader() {
 function PassageListHead() {
   usePageTitle('真文')
   const progress = useStudyStore((state) => state.progress)
-  const done = repo.reading.passages.filter((passage) => readAlone(progress, passage.id)).length
+  const done = repo.regularPassages.filter((passage) => readAlone(progress, passage.id)).length
   return (
     <header className="st-top is-simple">
       <h1>真文</h1>
-      <p>{repo.reading.passages.length} 篇分级短文，{done > 0 ? `已独立读懂 ${done} 篇` : '挑一篇直接读，卡住了再求助'}</p>
+      <p>{repo.regularPassages.length} 篇分级短文，{done > 0 ? `已独立读懂 ${done} 篇` : '挑一篇直接读，卡住了再求助'}</p>
     </header>
   )
 }

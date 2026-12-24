@@ -20,11 +20,6 @@ const TAB_ITEMS: { value: Tab; label: string; note: string }[] = [
   { value: 'reading', label: '真文', note: `${repo.passagesByLevel.size} 级` },
 ]
 
-const COVERAGE_GOAL = 96
-const CORE_GOAL = 89
-
-const steadyOf = (counts: { familiar: number; mastered: number }) => counts.familiar + counts.mastered
-
 export function StudyHomePage() {
   usePageTitle('学习')
   return <StudyShell><Home /></StudyShell>
@@ -69,31 +64,22 @@ function Hero({ stats }: { stats: DashboardStats }) {
   const steps = new Map<string, number>()
   for (const exercise of plan.exercises) steps.set(exercise.labelZh, (steps.get(exercise.labelZh) ?? 0) + 1)
 
-  const { kana, reading } = stats.modules
-  const milestones = [
-    { title: '假名脱盲', note: `${steadyOf(kana)} / ${kana.total} 个认熟`, done: stats.milestones.some((item) => item.id === 'katakana' && item.reached) },
-    { title: `骨架 + 核心词冲 ${CORE_GOAL}%`, note: `现在约 ${Math.round(stats.coveragePercent)}%`, done: stats.coveragePercent >= CORE_GOAL },
-    { title: '真文独立阅读', note: `${steadyOf(reading)} / ${reading.total} 篇读懂`, done: stats.milestones.some((item) => item.id === 'raw' && item.reached) },
-  ]
-  const current = milestones.findIndex((item) => !item.done)
+  // Sprint 2 会重做首屏；这里先换成能核实的数字。
+  const { mastery, currentStation } = stats
   return (
     <section className="st-hero">
       <div className="st-coverage">
-        <p>日常日文，你大约看得懂</p>
-        <strong>{Math.round(stats.coveragePercent)}<small>%</small></strong>
-        <div className="st-coverage-bar" role="img" aria-label={`估算覆盖率 ${Math.round(stats.coveragePercent)}%，学完约 ${COVERAGE_GOAL}%`}>
-          <span style={{ width: `${stats.coveragePercent}%` }} />
-          <i style={{ left: `${COVERAGE_GOAL}%` }} />
-        </div>
+        <p>隔天还认得</p>
+        <strong>{mastery.next_day + mastery.solid}<small>项</small></strong>
         <p className="st-coverage-note">
-          <span>{stats.coveragePercent <= 31 ? '汉字已经帮你看懂这些' : '估算值，随学习更新'}</span>
-          <span>学完约 {COVERAGE_GOAL}%</span>
+          <span>今天认过 {mastery.seen_today}</span>
+          <span>稳了 {mastery.solid}</span>
         </p>
       </div>
       <ol className="st-milestones">
-        {milestones.map((item, index) => (
-          <li key={item.title} className={item.done ? 'is-done' : index === current ? 'is-now' : ''}>
-            <b>{item.title}</b><span>{item.note}</span>
+        {stats.stations.map((station) => (
+          <li key={station.id} className={station.status === 'cleared' ? 'is-done' : station.id === currentStation.id ? 'is-now' : ''}>
+            <b>{station.titleZh}</b><span>{station.lessonsDone} / {station.lessonsTotal} 课</span>
           </li>
         ))}
       </ol>

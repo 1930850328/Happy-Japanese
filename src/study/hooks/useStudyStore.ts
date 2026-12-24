@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { create } from 'zustand'
 
 import {
@@ -9,6 +9,7 @@ import {
   createInitialProgress,
   getPreset,
   LocalStorageProgressRepository,
+  parkForWarmup,
   PROGRESS_STORAGE_KEY,
   toExerciseResult,
   type DashboardStats,
@@ -33,6 +34,8 @@ interface StudyStore {
   progress: UserProgressState
   setPreset(presetId: string): void
   record(exercise: Exercise, answer: AnswerInput): void
+  /** 出关检验始终没过的项，排到下次热身最前面。 */
+  parkItems(itemIds: readonly string[]): void
   finishSession(seconds: number): void
 }
 
@@ -52,6 +55,7 @@ export const useStudyStore = create<StudyStore>((set, get) => {
     progress: createInitialProgress(0),
     setPreset: (presetId) => commit({ ...get().progress, activePresetId: getPreset(presetId).id, updatedAt: Date.now() }),
     record: (exercise, answer) => commit(applyExerciseResult(get().progress, toExerciseResult(exercise, { ...answer, answeredAt: Date.now() }))),
+    parkItems: (itemIds) => { if (itemIds.length > 0) commit(parkForWarmup(get().progress, itemIds)) },
     finishSession: (seconds) => commit(completeSession(get().progress, { seconds, now: Date.now() })),
   }
 })
@@ -76,7 +80,8 @@ if (typeof window !== 'undefined')
 
 export function useDashboardStats(): DashboardStats {
   const progress = useStudyStore((state) => state.progress)
-  return useMemo(() => computeDashboardStats(progress), [progress])
+  const [now] = useState(() => Date.now())
+  return useMemo(() => computeDashboardStats(progress, { now: Math.max(now, progress.updatedAt) }), [now, progress])
 }
 
 /** 按当前进度和当前方案出一节课。参数不合法时引擎会抛错，由调用方处理。 */

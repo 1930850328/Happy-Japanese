@@ -32,8 +32,8 @@ export function KanaFontHunt({ exercise, onAnswer, onNext }: ExerciseProps<KanaF
   return (
     <>
       <div className="st-body is-centered">
-        <p className="st-prompt is-strong">在招牌里找出所有「<Ja>{exercise.targetChar}</Ja>」</p>
-        <p className="st-found" role="status">已找到 <b>{found}</b>/{total}<span>{exercise.romajiLabel}</span></p>
+        <p className="st-prompt is-strong">在招牌里{exercise.promptZh}</p>
+        <p className="st-found" role="status">已找到 <b>{found}</b>/{total}{result !== null && <span><Ja>{exercise.targetChar}</Ja> {exercise.romajiLabel}</span>}</p>
         <div className="st-hunt">
           {exercise.cells.map((cell) => {
             const isTapped = tapped.includes(cell.index)

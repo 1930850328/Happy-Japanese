@@ -22,11 +22,10 @@ function averagePace({ plan, log }: StudySession): { label: string; value: strin
 }
 
 export function SessionResult({ session, nextUrl, nextLabel }: { session: StudySession; nextUrl: string; nextLabel: string }) {
-  const { coveragePercent } = useDashboardStats()
+  const { mastery } = useDashboardStats()
   const scored = session.log.filter((entry) => entry.scored)
   const correct = scored.filter((entry) => entry.correct).length
   const pace = averagePace(session)
-  const gain = Math.round((coveragePercent - session.startCoverage) * 10) / 10
   const { upgraded } = session
   return (
     <>
@@ -36,7 +35,7 @@ export function SessionResult({ session, nextUrl, nextLabel }: { session: StudyS
         <dl className="st-stats">
           <div><dt>答对</dt><dd>{scored.length > 0 ? <>{Math.round((correct / scored.length) * 100)}<small>%</small></> : '—'}</dd><dd className="is-note">{correct} / {scored.length} 题</dd></div>
           <div><dt>{pace.label}</dt><dd>{pace.value}</dd></div>
-          <div><dt>大约看得懂</dt><dd>{coveragePercent.toFixed(1)}<small>%</small></dd><dd className="is-note">{gain > 0 ? `比开始前 +${gain}` : gain < 0 ? `比开始前 ${gain}` : '和开始前一样'}</dd></div>
+          <div><dt>隔天还认得</dt><dd>{mastery.next_day + mastery.solid}</dd><dd className="is-note">今天认过 {mastery.seen_today}</dd></div>
         </dl>
         {upgraded.length > 0 && (
           <section>

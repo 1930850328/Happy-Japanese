@@ -29,7 +29,7 @@ export function KanaWordFill({ exercise, onAnswer, onNext }: ExerciseProps<KanaW
             )}
           </Ja>
           <p className="st-fill-foot">
-            {picked !== null && <><span>{exercise.romaji}</span><SpeakButton text={exercise.surface} /></>}
+            <span>{exercise.readingHint}</span><SpeakButton text={exercise.audioText} />
           </p>
         </div>
         <ChoiceGrid ja options={exercise.options} answerId={exercise.answerId} picked={picked}

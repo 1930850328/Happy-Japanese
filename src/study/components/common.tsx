@@ -22,14 +22,14 @@ export function SpeakButton({ text, label = '听一下发音' }: { text: string;
   )
 }
 
-/** 三段式进度线：掌握 / 眼熟 / 在学。 */
+/** 三段式进度线：稳了 / 隔天还认得 / 今天认过。 */
 export function ProgressLine({ counts, label }: { counts: LevelCounts; label: string }) {
   const width = (value: number) => ({ width: `${(value / Math.max(1, counts.total)) * 100}%` })
   return (
-    <span className="st-line" role="img" aria-label={`${label}：共 ${counts.total}，掌握 ${counts.mastered}，眼熟 ${counts.familiar}，在学 ${counts.learning}`}>
-      <span className="st-line-mastered" style={width(counts.mastered)} />
-      <span className="st-line-familiar" style={width(counts.familiar)} />
-      <span className="st-line-learning" style={width(counts.learning)} />
+    <span className="st-line" role="img" aria-label={`${label}：共 ${counts.total}，稳了 ${counts.solid}，隔天还认得 ${counts.next_day}，今天认过 ${counts.seen_today}`}>
+      <span className="st-line-mastered" style={width(counts.solid)} />
+      <span className="st-line-familiar" style={width(counts.next_day)} />
+      <span className="st-line-learning" style={width(counts.seen_today)} />
     </span>
   )
 }

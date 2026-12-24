@@ -7,6 +7,8 @@ export interface ReaderPassage {
 
 /** 阅读器不走课程方案：任何方案下都能打开任意一篇。 */
 export function buildReaderPassage(passageId: string): ReaderPassage | null {
+  // 毕业考的 5 篇不能提前看。
+  if (!contentRepo.moduleIds.reading.includes(passageId)) return null
   const build = (id: string) =>
     defaultRegistry.get(id)?.generate({
       repo: contentRepo, rng: createRng(passageId), targetId: passageId, stage: 1, maxKanaOrder: 22, allowLocked: true, used: new Set(),

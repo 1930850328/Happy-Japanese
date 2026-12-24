@@ -45,7 +45,7 @@ export function parseSessionParams(query: URLSearchParams, now: number): Session
     case 'reading_level': {
       const passageId = query.get('passageId') ?? undefined
       const level = int('level') as ReadingLevel | undefined
-      if (passageId !== undefined) return contentRepo.passageById.has(passageId) ? { mode: 'reading_level', passageId, now } : null
+      if (passageId !== undefined) return contentRepo.moduleIds.reading.includes(passageId) ? { mode: 'reading_level', passageId, now } : null
       return level === undefined || contentRepo.passagesByLevel.has(level) ? { mode: 'reading_level', level, now } : null
     }
     default:

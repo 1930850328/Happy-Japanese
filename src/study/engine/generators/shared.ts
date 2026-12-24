@@ -21,6 +21,7 @@ export function baseOf(
     isExposure: meta.isExposure ?? false,
     stage: ctx.stage,
     role: 'practice',
+    phase: 'drill',
   }
 }
 

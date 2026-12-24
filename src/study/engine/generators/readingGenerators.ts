@@ -40,6 +40,7 @@ export const readingGuided: ExerciseGenerator = {
       level: passage.level,
       genre: passage.genre,
       lines,
+      hasRestored: Boolean(passage.restored_ja.trim()),
       hints: [
         { level: 1, kind: 'structure', labelZh: hasFold ? '收起长修饰，只看主干' : '帮我断句', available: true },
         { level: 2, kind: 'restored', labelZh: '口语还原成完整说法', available: restored.length > 0 },

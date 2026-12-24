@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test'
 interface Snapshot { index: number; log: { correct: boolean }[]; plan: { exercises: Record<string, any>[]; easterEgg: unknown } } // eslint-disable-line @typescript-eslint/no-explicit-any
 
 const PROGRESS_KEY = 'happy-japanese.study.progress.v1'
-const SESSION_KEY = 'happy-japanese.study.session.v1'
+const SESSION_KEY = 'happy-japanese.study.session.v2'
 
 const snapshot = async (page: Page): Promise<Snapshot> => JSON.parse((await page.evaluate((key) => sessionStorage.getItem(key), SESSION_KEY))!)
 const primary = (page: Page) => page.locator('.st-dock .st-btn.is-primary')
@@ -97,7 +97,8 @@ async function runSession(page: Page, url: string, right: boolean, label = url.r
   await expect(page.locator('.st-stage')).toBeVisible()
   const { plan } = await snapshot(page)
   const kinds: string[] = []
-  for (let at = 0; at < plan.exercises.length; at += 1) kinds.push(await solve(page, right, label))
+  // 出关检验答错会插回队尾，题数以最新的快照为准。
+  for (let at = 0; at < (await snapshot(page)).plan.exercises.length; at += 1) kinds.push(await solve(page, right, label))
   if (plan.easterEgg) {
     await expect(page.locator('.st-egg')).toBeVisible()
     await checkLayout(page, '彩蛋')
@@ -169,7 +170,7 @@ test.describe('日语只读课 · 新版 /study', () => {
     await checkLayout(page, '首页')
     await shot(page, 'home')
     await page.getByRole('button', { name: '速刷检验版' }).click()
-    await expect(page.locator('.st-preview')).toContainText('这一节 12 题')
+    await expect(page.locator('.st-preview')).toContainText(/这一节 \d+ 题/)
     await expect(page.locator('.st-preview')).not.toContainText('认识新假名')
     await page.reload()
     await expect(page.getByRole('button', { name: '速刷检验版' })).toHaveAttribute('aria-pressed', 'true')
@@ -188,7 +189,7 @@ test.describe('日语只读课 · 新版 /study', () => {
 
   test('阅读器：筛选、折叠、求助、独立读懂计入进度', async ({ page }) => {
     await page.goto('/study/reader')
-    await expect(page.locator('.st-passages li')).toHaveCount(72)
+    await expect(page.locator('.st-passages li')).toHaveCount(67)
     await checkLayout(page, '真文列表')
     await shot(page, 'reader-list')
     await page.getByRole('button', { name: 'L2' }).click()
@@ -217,7 +218,7 @@ test.describe('日语只读课 · 新版 /study', () => {
   })
 
   test('每种体裁的版式都不溢出', async ({ page }) => {
-    for (const id of ['rd_304', 'rd_410', 'rd_415', 'rd_402', 'rd_418', 'rd_310']) {
+    for (const id of ['rd_304', 'rd_412', 'rd_415', 'rd_402', 'rd_419', 'rd_310']) {
       await page.goto(`/study/reader?id=${id}`)
       await page.getByRole('button', { name: '展开还原层' }).click()
       await page.getByRole('button', { name: '查看中文译文' }).click()

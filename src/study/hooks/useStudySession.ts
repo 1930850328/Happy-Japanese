@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-import { computeDashboardStats, contentRepo, levelOf, levelRank, type Exercise, type MasteryLevel, type SessionOptions, type SessionPlan } from '../engine/index.ts'
+import { applyCheckoutAnswer, contentRepo, levelOf, levelRank, type Exercise, type MasteryLevel, type SessionOptions, type SessionPlan } from '../engine/index.ts'
 import { planSession, useStudyStore, type AnswerInput } from './useStudyStore.ts'
 
 export interface LogEntry {
@@ -20,11 +20,10 @@ interface SessionState {
   index: number
   log: LogEntry[]
   startLevels: Record<string, MasteryLevel>
-  startCoverage: number
   activeMs: number
 }
 
-const STORAGE_KEY = 'happy-japanese.study.session.v1'
+const STORAGE_KEY = 'happy-japanese.study.session.v2'
 /** 放下手机去忙别的，不算学习时间。 */
 const MAX_MS_PER_EXERCISE = 180_000
 
@@ -59,7 +58,6 @@ function start(key: string, options: SessionOptions): SessionState {
     index: 0,
     log: [],
     startLevels: Object.fromEntries([...ids].map((id) => [id, levelOf(progress, id)])),
-    startCoverage: computeDashboardStats(progress).coveragePercent,
     activeMs: 0,
   }
 }
@@ -72,7 +70,6 @@ export interface StudySession {
   stage: SessionStage
   exercise: Exercise | null
   log: LogEntry[]
-  startCoverage: number
   /** 本节里等级上升的学习项。 */
   upgraded: { id: string; from: MasteryLevel; to: MasteryLevel }[]
   answer(input: AnswerInput): void
@@ -99,10 +96,14 @@ export function useStudySession(key: string, options: SessionOptions): StudySess
     const final = { ...input, hintUsed: Boolean(input.hintUsed) || readWithHelp }
     const store = useStudyStore.getState()
     store.record(exercise, final)
+    // 出关检验答错的题插回队尾，所以总题数可能变多。
+    const checked = applyCheckoutAnswer(plan, exercise.id, input.correct && !final.hintUsed)
+    store.parkItems(checked.parkedItemIds)
     const activeMs = state.activeMs + Math.min(input.rtMs ?? 0, MAX_MS_PER_EXERCISE)
-    if (index === total - 1) store.finishSession(activeMs / 1000)
+    if (index === checked.plan.exercises.length - 1) store.finishSession(activeMs / 1000)
     setState({
       ...state,
+      plan: checked.plan,
       activeMs,
       log: [...log, { exerciseId: exercise.id, scored: !exercise.isExposure, correct: input.correct, rtMs: input.rtMs ?? null, hintUsed: final.hintUsed }],
     })
@@ -114,7 +115,6 @@ export function useStudySession(key: string, options: SessionOptions): StudySess
     stage,
     exercise,
     log,
-    startCoverage: state.startCoverage,
     upgraded: Object.entries(state.startLevels).flatMap(([id, from]) => {
       const to = levelOf(progress, id)
       return levelRank(to) > levelRank(from) ? [{ id, from, to }] : []

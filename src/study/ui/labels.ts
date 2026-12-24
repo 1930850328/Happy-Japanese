@@ -1,7 +1,7 @@
 import type { ReadingGenre, ReadingLevel, VocabCategory } from '../../generated/content/types.ts'
 import { contentRepo, romajiLabel, type ExerciseKind, type MasteryLevel } from '../engine/index.ts'
 
-export const LEVEL_LABEL: Record<MasteryLevel, string> = { unseen: '没学过', learning: '在学', familiar: '眼熟', mastered: '掌握' }
+export const LEVEL_LABEL: Record<MasteryLevel, string> = { unseen: '没学过', seen_today: '今天认过', next_day: '隔天还认得', solid: '稳了' }
 
 export const GENRE_LABEL: Record<ReadingGenre, string> = {
   tweet: '日推', chat: '群聊', manga: '漫画对白', game: '游戏文本', sign: '告示', short_essay: '短文',

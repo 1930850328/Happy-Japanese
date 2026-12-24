@@ -6,7 +6,7 @@ import { useSearchParams } from 'react-router-dom'
 import type { ConfusableScript, KanaItem, KanaScript, SkeletonPoint, VocabCategory } from '../../generated/content/types.ts'
 import { Ja, LevelTag, Segmented, SpeakButton } from '../components/common.tsx'
 import { StudyShell } from '../components/StudyShell.tsx'
-import { contentRepo as repo, levelOf, romajiLabel } from '../engine/index.ts'
+import { contentRepo as repo, PRACTICE_SENTENCES, levelOf, romajiLabel } from '../engine/index.ts'
 import { usePageTitle } from '../hooks/usePageTitle.ts'
 import { useStudyStore } from '../hooks/useStudyStore.ts'
 import { CATEGORIES, CATEGORY_LABEL, GENRE_LABEL } from '../ui/labels.ts'
@@ -52,6 +52,9 @@ const Empty = () => <p className="st-empty">没有找到，换个词试试。</p
 
 const ItemLevel = ({ id }: { id: string }) => <LevelTag level={useStudyStore((state) => levelOf(state.progress, id))} />
 
+/** 第 3 句留给阶段考试，图鉴里不提前露出。 */
+const practiceSentences = (pointId: string) => (repo.sentencesByPoint.get(pointId) ?? []).slice(0, PRACTICE_SENTENCES)
+
 // ---------------------------------------------------------------- 假名
 
 const KANA_FILTERS: { value: KanaScript | ''; label: string }[] = [
@@ -76,7 +79,7 @@ function KanaSection({ query }: { query: string }) {
   return (
     <>
       <Segmented variant="pills" label="平假名或片假名" items={KANA_FILTERS} value={script} onChange={setScript} />
-      <p className="st-legend"><span className="is-mastered">掌握</span><span className="is-familiar">眼熟</span><span className="is-learning">在学</span><span className="is-rare">虚线框：很少见，认得即可</span></p>
+      <p className="st-legend"><span className="is-solid">稳了</span><span className="is-next_day">隔天还认得</span><span className="is-seen_today">今天认过</span><span className="is-rare">虚线框：很少见，认得即可</span></p>
       {groups.length === 0 && <Empty />}
       {groups.map(({ group, items }) => (
         <section key={group.id} className="st-lib-group">
@@ -181,7 +184,7 @@ const GROUP_FILTERS = [{ value: 0, label: '全部' }, ...[...repo.pointsByGroup]
 function SkeletonSection({ query }: { query: string }) {
   const [groupNo, setGroupNo] = useState(0)
   const pointMatches = (point: SkeletonPoint) =>
-    matches(query, [point.pattern, point.plain_zh, point.contrast_explain_zh, ...point.contrast_pair, ...(repo.sentencesByPoint.get(point.id) ?? []).flatMap((sentence) => [sentence.ja, sentence.zh])])
+    matches(query, [point.pattern, point.plain_zh, point.contrast_explain_zh, ...point.contrast_pair, ...practiceSentences(point.id).flatMap((sentence) => [sentence.ja, sentence.zh])])
   const groups = [...repo.pointsByGroup]
     .filter(([no]) => groupNo === 0 || no === groupNo)
     .map(([no, points]) => ({ no, title: points[0].group_title_zh, points: points.filter(pointMatches) }))
@@ -203,7 +206,7 @@ function SkeletonSection({ query }: { query: string }) {
                 {point.kanji_trap_note_zh && <p className="st-pitfall">{point.kanji_trap_note_zh}</p>}
                 <details>
                   <summary>看例句</summary>
-                  {(repo.sentencesByPoint.get(point.id) ?? []).map((sentence) => <p key={sentence.id} className="st-lib-example"><Ja serif>{sentence.ja}</Ja><span>{sentence.zh}</span></p>)}
+                  {practiceSentences(point.id).map((sentence) => <p key={sentence.id} className="st-lib-example"><Ja serif>{sentence.ja}</Ja><span>{sentence.zh}</span></p>)}
                 </details>
               </li>
             ))}
