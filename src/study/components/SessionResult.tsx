@@ -11,7 +11,7 @@ import { BASE_KANA_IDS } from '../ui/kanaChart.ts'
 import { examUrl, findNextStep } from '../ui/route.ts'
 import { sessionUrl } from '../ui/sessionParams.ts'
 import { Ja, LevelTag, RestTip } from './common.tsx'
-import { LitScene } from './LitScene.tsx'
+import { LitSheet } from './LitSheet.tsx'
 
 const SHOWN_ITEMS = 12
 
@@ -43,8 +43,8 @@ export function SessionResult({ session, options, search }: { session: StudySess
   const { plan, log, upgraded } = session
   const stats = useDashboardStats()
   const progress = useStudyStore((state) => state.progress)
-  const newLamps = upgraded.filter(({ id, from }) => from === 'unseen' && BASE_KANA_IDS.has(id)).map(({ id }) => id)
-  useFinishCue(newLamps.length)
+  const newlyLit = upgraded.filter(({ id, from }) => from === 'unseen' && BASE_KANA_IDS.has(id)).map(({ id }) => id)
+  useFinishCue(newlyLit.length)
   const kana = upgraded.flatMap(({ id, to }) => { const item = contentRepo.kanaById.get(id); return item ? [{ item, to }] : [] })
   const others = upgraded.filter(({ id }) => !contentRepo.kanaById.has(id))
   // 出关重考不重复算进答对率。
@@ -58,7 +58,7 @@ export function SessionResult({ session, options, search }: { session: StudySess
   return (
     <>
       <div className="st-body st-result">
-        {newLamps.length > 0 && <LitScene script={contentRepo.kanaById.get(newLamps[0])?.script ?? 'hiragana'} />}
+        {newlyLit.length > 0 && <LitSheet script={contentRepo.kanaById.get(newlyLit[0])?.script ?? 'hiragana'} />}
         <h1>{plan.isComeback ? '热身完成' : plan.step === 'consolidation' ? '巩固完了' : options.mode === 'weakness_drill' ? '补弱做完了' : '这一课学完了'}</h1>
         <p className="st-result-title">{options.mode === 'weakness_drill' ? EXAMS[options.examId].titleZh : plan.titleZh}</p>
         <dl className="st-stats">
@@ -73,7 +73,7 @@ export function SessionResult({ session, options, search }: { session: StudySess
               <ul className="st-harvest">
                 {kana.map(({ item, to }, at) => (
                   <li key={item.id} style={{ '--n': at } as CSSProperties}>
-                    <Ja serif className={`st-window is-lit is-glow-${to === 'solid' ? 3 : to === 'next_day' ? 2 : 1}`}>{item.char}</Ja><small>{describeItem(item.id).noteZh}</small>
+                    <Ja serif className={`st-glyph is-lit is-glow-${to === 'solid' ? 3 : to === 'next_day' ? 2 : 1}`}>{item.char}</Ja><small>{describeItem(item.id).noteZh}</small>
                   </li>
                 ))}
               </ul>
@@ -85,7 +85,7 @@ export function SessionResult({ session, options, search }: { session: StudySess
               })}
             </ul>
             {others.length > SHOWN_ITEMS && <p className="st-fine">还有 {others.length - SHOWN_ITEMS} 项。</p>}
-            {upgraded.some((item) => item.to === 'seen_today') && <p className="st-fine">{kana.length > 0 ? '明天再认得一次，灯会更亮。' : '明天再认得一次，才算「隔天还认得」。'}</p>}
+            {upgraded.some((item) => item.to === 'seen_today') && <p className="st-fine">{kana.length > 0 ? '明天再认得一次，会更亮。' : '明天再认得一次，才算「隔天还认得」。'}</p>}
           </section>
         )}
         {parked.length > 0 && <p className="st-parked">还不稳的：<Ja>{parked.map((id) => describeItem(id).ja || describeItem(id).noteZh).join('、')}</Ja>。下次复习最先练，不用专门去补。</p>}

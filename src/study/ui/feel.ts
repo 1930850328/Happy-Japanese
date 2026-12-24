@@ -125,13 +125,14 @@ function play(kind: Feel, step: number) {
 
 /** 用户碰过页面之前，浏览器不许震动也不许出声；硬来会在控制台报错。 */
 let touched = false
-let lastAt = -1000
+/** 这一次点击里已经给过反馈了。按「同一次点击」算，不按时间算，慢手机上也不会多震一下。 */
+let answered = false
 const allowed = () => touched && (navigator.userActivation?.hasBeenActive ?? true)
 
-/** step：连对几题，或点亮的第几盏灯，用来让音高往上走。quiet：只震不响。 */
+/** step：连对几题，或点亮的第几个字，用来让音高往上走。quiet：只震不响。 */
 export function feel(kind: Feel, { step = 0, quiet = false } = {}) {
   if (!allowed()) return
-  lastAt = performance.now()
+  answered = true
   const { vibrate, sound } = useFeelPrefs.getState()
   try {
     if (vibrate) buzz(kind)
@@ -148,11 +149,12 @@ export function listenForTaps(): () => void {
   // 先记下点的是谁：「继续」这类按钮点完就被换掉，等冒泡上来已经不在页面里了。
   const onCapture = (event: MouseEvent) => {
     unlock()
+    answered = false
     target = event.target instanceof Element ? event.target.closest('.st-root :is(a, button, summary, [role="button"])') : null
   }
   const onClick = () => {
     // 这一下已经有「答对」「答错」之类更具体的反馈了。
-    if (!target || performance.now() - lastAt < 40) return
+    if (!target || answered) return
     feel('tap', { quiet: target.matches('[data-quiet]') })
   }
   document.addEventListener('click', onCapture, true)

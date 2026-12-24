@@ -12,13 +12,11 @@ export function KanaIntro({ exercise, onAnswer, onNext }: ExerciseProps<KanaIntr
       <div className="st-body">
         <p className="st-prompt">{exercise.promptZh}</p>
         <article className="st-paper st-intro">
-          <div className="st-intro-night">
           <div className="st-intro-top">
             {exercise.showPairChar ? <span className="st-pair">{pairName}<Ja serif>{exercise.pairChar}</Ja></span> : <span />}
             <SpeakButton text={exercise.sampleWords.length > 0 && /[っッー]/.test(exercise.char) ? exercise.sampleWords[0].surface : exercise.char} />
           </div>
-          <Ja serif as="div" className={`st-intro-char st-window is-lit ${exercise.char.length > 1 ? 'is-wide' : ''}`}>{exercise.char}</Ja>
-          </div>
+          <Ja serif as="div" className="st-intro-char st-glyph is-lit is-fresh">{exercise.char}</Ja>
           <p className="st-intro-romaji">{exercise.romajiLabel}</p>
           {exercise.originKanji && (
             <p className="st-origin">

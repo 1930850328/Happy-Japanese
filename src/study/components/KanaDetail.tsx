@@ -12,7 +12,7 @@ export const ItemLevel = ({ id }: { id: string }) => <LevelTag level={useStudySt
 export function KanaDetail({ item, lit = false, children }: { item: KanaItem; lit?: boolean; children?: ReactNode }) {
   return (
     <div className="st-kana-detail">
-      <div className="st-kana-detail-head"><Ja serif className={`st-window ${lit ? 'is-lit' : ''}`}>{item.char}</Ja><div><b>{romajiLabel(item)}</b><SpeakButton text={item.char} /></div></div>
+      <div className="st-kana-detail-head"><Ja serif className={`st-glyph ${lit ? 'is-lit' : ''}`}>{item.char}</Ja><div><b>{romajiLabel(item)}</b><SpeakButton text={item.char} /></div></div>
       <p className="st-kana-tags">
         <span>{item.tier === 'core' ? '常用' : '少见'}</span>
         {item.tier === 'core' && <ItemLevel id={item.id} />}

@@ -500,7 +500,7 @@ test.describe('日语只读课 · 新版 /study', () => {
     }
     expect([...labels]).toEqual(['学新', '混练', '出关检验', '当天用上'])
     expect((await snapshot(page)).plan.exercises).toHaveLength(size + 1)
-    await expect(page.locator('.st-result')).toContainText('平假名 5 / 46')
+    await expect(page.locator('.st-result')).toContainText('平假名亮了 5 / 46')
     await expect(page.getByRole('heading', { name: '这一课学完了' })).toBeVisible()
     await expect(page.locator('.st-rest')).toHaveCount(0)
     await checkLayout(page, '第 1 课结算')

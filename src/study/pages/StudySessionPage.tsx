@@ -1,4 +1,4 @@
-import { Flame, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 
@@ -74,7 +74,7 @@ function SessionRunner({ sessionKey, options, search }: { sessionKey: string; op
         <span className="st-bar-kind">{waiting && isFirstLesson ? '先猜一句' : exercise ? phaseLabel(plan, exercise) : stage === 'egg' ? '小彩蛋' : '小结'}</span>
         <span className="st-bar-count">{Math.min(index + 1, total)}/{total}</span>
       </header>
-      {combo >= 3 && <p key={combo} className="st-combo"><Flame size={18} aria-hidden />连对 {combo}</p>}
+      {combo >= 3 && <p key={combo} className="st-combo">连对 <b>{combo}</b></p>}
       {waiting ? (
         <div className="st-stage">
           {isFirstLesson ? <FirstLessonIntro plan={plan} onStart={start} /> : options.mode === 'exam' ? <ExamIntro examId={options.examId} plan={plan} onStart={start} /> : <BaselineIntro again={isRepeatBaseline} onStart={start} />}
