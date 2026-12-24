@@ -13,5 +13,9 @@ export function startOfDay(time: number, days = 0): number {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days).getTime()
 }
 
+/** 一组升序日期（YYYY-MM-DD）头尾隔几天。 */
+export const daySpan = (days: readonly string[]) =>
+  days.length < 2 ? 0 : Math.round((Date.parse(days[days.length - 1]) - Date.parse(days[0])) / DAY_MS)
+
 /** 两个时刻相隔几个自然日。 */
 export const daysBetween = (from: number, to: number) => Math.round((startOfDay(to) - startOfDay(from)) / DAY_MS)

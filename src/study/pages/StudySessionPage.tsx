@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router-dom'
 
 import { BaselineResult, ExamResult } from '../components/ExamResult.tsx'
 import { BaselineIntro, ExamIntro } from '../components/ExamIntro.tsx'
+import { FirstLessonIntro } from '../components/FirstLessonIntro.tsx'
 import { ExerciseView } from '../components/exercises/ExerciseView.tsx'
 import { KanaBonus } from '../components/exercises/KanaBonus.tsx'
 import { SessionResult } from '../components/SessionResult.tsx'
@@ -13,6 +14,7 @@ import { usePageTitle } from '../hooks/usePageTitle.ts'
 import { useStudySession } from '../hooks/useStudySession.ts'
 import { useStudyStore } from '../hooks/useStudyStore.ts'
 import { phaseLabel, phaseNote, phaseSegments } from '../ui/phase.ts'
+import { isFirstVisit } from '../ui/route.ts'
 import { parseSessionParams } from '../ui/sessionParams.ts'
 
 export function StudySessionPage() {
@@ -47,6 +49,8 @@ function SessionRunner({ sessionKey, options, search }: { sessionKey: string; op
   const session = useStudySession(sessionKey, options)
   const [started, setStarted] = useState(false)
   const isRepeatBaseline = useStudyStore((state) => state.progress.baselineAnswers.before.length > 0)
+  // 人生第一课：开头先猜一句，再说今天能学到什么。
+  const [isFirstLesson] = useState(() => session.plan.step === 'lesson' && session.log.length === 0 && isFirstVisit(useStudyStore.getState().progress))
   usePageTitle(session.plan.titleZh)
   const { plan, index, stage, exercise, outcome } = session
   const total = plan.exercises.length
@@ -54,7 +58,7 @@ function SessionRunner({ sessionKey, options, search }: { sessionKey: string; op
 
   const finished = session.log.length
   const isTest = options.mode === 'exam' || options.mode === 'baseline'
-  const waiting = isTest && finished === 0 && !started
+  const waiting = (isTest || isFirstLesson) && finished === 0 && !started
   const note = exercise ? phaseNote(plan, index) : ''
   const start = () => setStarted(true)
   return (
@@ -66,12 +70,12 @@ function SessionRunner({ sessionKey, options, search }: { sessionKey: string; op
             <span key={at} style={{ flexGrow: segment.size }}><i style={{ width: `${(segment.done / segment.size) * 100}%` }} /></span>
           ))}
         </div>
-        <span className="st-bar-kind">{exercise ? phaseLabel(plan, exercise) : stage === 'egg' ? '小彩蛋' : '小结'}</span>
+        <span className="st-bar-kind">{waiting && isFirstLesson ? '先猜一句' : exercise ? phaseLabel(plan, exercise) : stage === 'egg' ? '小彩蛋' : '小结'}</span>
         <span className="st-bar-count">{Math.min(index + 1, total)}/{total}</span>
       </header>
       {waiting ? (
         <div className="st-stage">
-          {options.mode === 'exam' ? <ExamIntro examId={options.examId} plan={plan} onStart={start} /> : <BaselineIntro again={isRepeatBaseline} onStart={start} />}
+          {isFirstLesson ? <FirstLessonIntro plan={plan} onStart={start} /> : options.mode === 'exam' ? <ExamIntro examId={options.examId} plan={plan} onStart={start} /> : <BaselineIntro again={isRepeatBaseline} onStart={start} />}
         </div>
       ) : exercise && (
         <div key={exercise.id} className="st-stage">

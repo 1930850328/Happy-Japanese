@@ -10,34 +10,31 @@ import { sessionUrl } from '../../ui/sessionParams.ts'
 import { StationPicker } from './StationPicker.tsx'
 
 /** 4 站纵向主线。只展开正在学的那一站；其余收起，但随时能点开，没有锁。 */
-export function StationRoad({ title, collapsed = false }: { title: string; collapsed?: boolean }) {
+export function StationRoad() {
   const stats = useDashboardStats()
   const progress = useStudyStore((state) => state.progress)
   const next = findNextStep(stats, progress)
   // 展开的站放在地址里，做完题返回时还在原处。
   const [query, setQuery] = useSearchParams()
-  const open = query.get('station') ?? (collapsed ? '' : next.station.id)
+  const open = query.get('station') ?? next.station.id
   return (
-    <section>
-      <h2 className="st-section-title">{title}</h2>
-      <ol className="st-road">
-        {stats.stations.map((station, index) => (
-          <StationCard key={station.id} no={index + 1} station={station} next={next} isOpen={open === station.id} isNewcomer={collapsed}
-            onToggle={() => setQuery({ station: open === station.id ? 'none' : station.id }, { replace: true, preventScrollReset: true })} />
-        ))}
-      </ol>
-    </section>
+    <ol className="st-road">
+      {stats.stations.map((station, index) => (
+        <StationCard key={station.id} no={index + 1} station={station} next={next} isOpen={open === station.id}
+          onToggle={() => setQuery({ station: open === station.id ? 'none' : station.id }, { replace: true, preventScrollReset: true })} />
+      ))}
+    </ol>
   )
 }
 
-function statusOf(station: StationStats, isNext: boolean, isNewcomer: boolean): string {
+function statusOf(station: StationStats, isNext: boolean): string {
   if (station.exam?.passed) return '已考过'
   if (station.status === 'cleared') return '已跳过'
-  if (isNext) return isNewcomer ? '从这里开始' : '正在学'
+  if (isNext) return '正在学'
   return station.lessonsDone > 0 ? '进行中' : `${station.lessonsTotal} 课`
 }
 
-function StationCard({ no, station, next, isOpen, isNewcomer, onToggle }: { no: number; station: StationStats; next: NextStep; isOpen: boolean; isNewcomer: boolean; onToggle: () => void }) {
+function StationCard({ no, station, next, isOpen, onToggle }: { no: number; station: StationStats; next: NextStep; isOpen: boolean; onToggle: () => void }) {
   const isNext = next.station.id === station.id
   const isCleared = station.status === 'cleared'
   // 正在学的站先收着目录，只露下一步；特意点开别的站，就是来挑课的。
@@ -45,13 +42,13 @@ function StationCard({ no, station, next, isOpen, isNewcomer, onToggle }: { no: 
   return (
     <li className={`st-station ${isCleared ? 'is-cleared' : isNext ? 'is-now' : ''} ${isOpen ? 'is-open' : ''}`}>
       <span className="st-station-no" aria-hidden>{isCleared ? <Check size={16} strokeWidth={3} /> : no}</span>
-      <h3>
+      <h2>
         <button type="button" className="st-station-head" aria-expanded={isOpen} onClick={onToggle}>
-          <span><b>{station.titleZh}</b><em>{statusOf(station, isNext, isNewcomer)}</em></span>
+          <span><b>{station.titleZh}</b><em>{statusOf(station, isNext)}</em></span>
           <span className="st-station-goal">{STATION_GOAL[station.id]}</span>
           <ChevronDown size={20} aria-hidden />
         </button>
-      </h3>
+      </h2>
       {isOpen && (
         <div className="st-station-body">
           {isNext && !next.exam && next.lesson && (

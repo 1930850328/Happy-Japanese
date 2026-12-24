@@ -27,7 +27,7 @@ interface SessionState {
   outcome: SessionOutcome | null
 }
 
-const STORAGE_KEY = 'happy-japanese.study.session.v3'
+const STORAGE_KEY = 'happy-japanese.study.session.v4'
 /** 放下手机去忙别的，不算学习时间。 */
 const MAX_MS_PER_EXERCISE = 180_000
 
@@ -120,10 +120,10 @@ export function useStudySession(key: string, options: SessionOptions): StudySess
     }
     const store = useStudyStore.getState()
     store.record(exercise, final)
-    // 出关检验答错的题插回队尾，所以总题数可能变多。
+    // 出关检验答错的题排到后面再来一次，所以总题数可能变多。
     const checked = applyCheckoutAnswer(plan, exercise.id, input.correct && !final.hintUsed)
     store.parkItems(checked.parkedItemIds)
-    if (index === checked.plan.exercises.length - 1) store.finishSession(activeMs / 1000, options.mode === 'weakness_drill' ? options.examId : undefined)
+    if (index === checked.plan.exercises.length - 1) store.finishSession(activeMs / 1000, { step: plan.step, weaknessDrillExamId: options.mode === 'weakness_drill' ? options.examId : undefined })
     setState({ ...state, plan: checked.plan, activeMs, log: nextLog })
   }
 

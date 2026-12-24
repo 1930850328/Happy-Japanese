@@ -5,8 +5,10 @@ import { KanaChoice } from './KanaChoice.tsx'
 import { KanaConfusableDuel } from './KanaConfusableDuel.tsx'
 import { KanaFontHunt } from './KanaFontHunt.tsx'
 import { KanaIntro } from './KanaIntro.tsx'
+import { KanaMiniRead } from './KanaMiniRead.tsx'
 import { KanaRomajiInput } from './KanaRomajiInput.tsx'
 import { KanaWordFill } from './KanaWordFill.tsx'
+import { KanaWordRead } from './KanaWordRead.tsx'
 import { KanaWordSprint } from './KanaWordSprint.tsx'
 import { ReadingGuided } from './ReadingGuided.tsx'
 import { ReadingSpotCheck } from './ReadingSpotCheck.tsx'
@@ -46,6 +48,8 @@ function KindView({ exercise, ...rest }: ViewProps) {
     case 'kana_word_fill': return <KanaWordFill exercise={exercise} {...rest} />
     case 'kana_romaji_input': return <KanaRomajiInput exercise={exercise} {...rest} />
     case 'kana_word_sprint': return <KanaWordSprint exercise={exercise} {...rest} />
+    case 'kana_word_read': return <KanaWordRead exercise={exercise} {...rest} />
+    case 'kana_mini_read': return <KanaMiniRead exercise={exercise} {...rest} />
     case 'skeleton_contrast': return <SkeletonContrast exercise={exercise} {...rest} />
     case 'skeleton_evidence': return <SkeletonEvidence exercise={exercise} {...rest} />
     case 'skeleton_trap_judge': return <SkeletonTrapJudge exercise={exercise} {...rest} />

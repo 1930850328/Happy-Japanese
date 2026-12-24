@@ -1,19 +1,27 @@
-import { ArrowRight, ChevronDown, Download, Upload } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Download, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
-import { importProgressJson, PRESETS, type UserProgressState } from '../../engine/index.ts'
-import { useStudyStore } from '../../hooks/useStudyStore.ts'
-import { downloadProgress } from '../../ui/archive.ts'
-import { sessionUrl } from '../../ui/sessionParams.ts'
+import { StudyShell } from '../components/StudyShell.tsx'
+import { importProgressJson, PRESETS, type UserProgressState } from '../engine/index.ts'
+import { usePageTitle } from '../hooks/usePageTitle.ts'
+import { useStudyStore } from '../hooks/useStudyStore.ts'
+import { downloadProgress } from '../ui/archive.ts'
+import { sessionUrl } from '../ui/sessionParams.ts'
 
-export function Settings() {
+export function StudySettingsPage() {
+  usePageTitle('设置')
   return (
-    <details className="st-settings">
-      <summary><span>设置与存档</span><ChevronDown size={18} aria-hidden /></summary>
-      <Archive />
-      <Presets />
-    </details>
+    <StudyShell>
+      <main className="st-page st-home">
+        <header className="st-sub-head">
+          <Link to="/study" className="st-icon-btn" aria-label="回首页"><ArrowLeft size={22} aria-hidden /></Link>
+          <h1>设置</h1>
+        </header>
+        <Archive />
+        <Presets />
+      </main>
+    </StudyShell>
   )
 }
 
@@ -40,7 +48,7 @@ function Archive() {
   }
   return (
     <section className="st-setting">
-      <h3>存档</h3>
+      <h2>存档</h2>
       <p className="st-fine">进度只存在这台设备的浏览器里。换设备、清缓存之前，先导出一份。</p>
       <div className="st-btn-row">
         <button type="button" className="st-btn is-plain" onClick={() => { downloadProgress(progress); setMessage({ text: '已导出，请到下载里查看。', isError: false }) }}><Download size={18} aria-hidden /> 导出存档</button>
@@ -69,7 +77,7 @@ function Presets() {
   const setPreset = useStudyStore((state) => state.setPreset)
   return (
     <section className="st-setting">
-      <h3>出题方式</h3>
+      <h2>出题方式</h2>
       <p className="st-fine">学的内容和进度都不变，只换题型和顺序，下一课生效。</p>
       <div className="st-presets" role="group" aria-label="出题方式">
         {PRESETS.map((preset) => (

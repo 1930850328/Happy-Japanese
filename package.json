@@ -14,7 +14,7 @@
     "verify:read-course": "node ./scripts/verify-read-course.mjs",
     "lint": "eslint .",
     "test:e2e": "playwright test",
-    "test:study-engine": "node --test ./scripts/test-study-engine.mjs",
+    "test:study-engine": "node --test ./scripts/test-study-engine.mjs ./scripts/test-study-backlog.mjs",
     "test:song-analysis": "node --test server/test/*.test.mjs",
     "preview": "vite preview",
     "prepare:content": "node ./scripts/prepare-content.mjs",

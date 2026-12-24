@@ -1,7 +1,7 @@
 import { contentRepo } from './contentRepo.ts'
 import { LAST_KANA_ORDER, STATIONS } from './curriculum.ts'
 import { dayKey } from './days.ts'
-import { createInitialProgress, LEVELS, SOLID_DAYS } from './progress.ts'
+import { createInitialProgress, LEVELS, spansSolid } from './progress.ts'
 import type { BaselineAnswer, ExamRecord, ItemProgress, MasteryLevel, StudyModule, UserProgressState } from './types.ts'
 
 /** 接口全部异步，换成后端数据库时调用方不用改。 */
@@ -117,7 +117,7 @@ const parseAnswers = (value: unknown): BaselineAnswer[] =>
 
 /** 等级必须有日期撑着，改过的存档升不了级；例外是考试加复查都通过的那一站。 */
 function supportedLevel(item: ItemProgress, recheckPassed: boolean): MasteryLevel {
-  if (item.level === 'solid' && !recheckPassed && item.distinctDays.length < SOLID_DAYS) return item.distinctDays.length > 0 ? 'next_day' : 'seen_today'
+  if (item.level === 'solid' && !recheckPassed && !spansSolid(item.distinctDays)) return item.distinctDays.length > 0 ? 'next_day' : 'seen_today'
   return item.level === 'next_day' && item.distinctDays.length === 0 ? 'seen_today' : item.level
 }
 
@@ -139,7 +139,6 @@ function parseRecord(data: unknown): { progress: UserProgressState; droppedItems
     if (item) items[id] = { ...item, level: supportedLevel(item, recheckPassed) }
   }
   const base = createInitialProgress(count(data.updatedAt))
-  const previous = data.previousDay
   const baseline = isRecord(data.baselineAnswers) ? data.baselineAnswers : {}
   const progress: UserProgressState = {
     ...base,
@@ -148,9 +147,9 @@ function parseRecord(data: unknown): { progress: UserProgressState; droppedItems
     totalStudySeconds: count(data.totalStudySeconds),
     todayDate: isDay(data.todayDate) ? data.todayDate : '',
     todaySessionsCount: isDay(data.todayDate) ? count(data.todaySessionsCount) : 0,
-    previousDay: isRecord(previous) && isDay(previous.date) ? { date: previous.date, count: count(previous.count) } : null,
-    // 旧版没有这一项，用最后更新时间代替，老用户回来也能先热身。
+    // 旧版没有这一项，用最后更新时间代替，老用户回来也能先复习。
     lastSessionAt: version === 1 ? (count(data.completedSessions) > 0 ? count(data.updatedAt) : null) : time(data.lastSessionAt),
+    newLessonsSinceReview: Math.floor(count(data.newLessonsSinceReview)),
     priorityWarmupIds: knownIds(data.priorityWarmupIds),
     exams,
     baselineAnswers: { before: parseAnswers(baseline.before), after: parseAnswers(baseline.after) },

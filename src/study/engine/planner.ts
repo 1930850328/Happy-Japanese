@@ -4,7 +4,7 @@ import { daysBetween } from './days.ts'
 import { buildBaselineExercises, buildExam, EXAMS, weaknessTargets } from './exams.ts'
 import { buildRealJapaneseEgg } from './generators/kanaGenerators.ts'
 import {
-  clearedStationCount, gentleRestTip, hasMet, isDue, isExamPassed, isLessonDone, knownKana, learnedKanaOrder, levelOf, levelRank, sessionsOn, sessionsYesterday, stageOf,
+  clearedStationCount, gentleRestTip, hasMet, isDue, isExamPassed, isLessonDone, knownKana, learnedKanaOrder, levelOf, levelRank, stageOf,
 } from './progress.ts'
 import { defaultRegistry, type GeneratorRegistry } from './registry.ts'
 import { createRng, type Rng } from './rng.ts'
@@ -28,9 +28,6 @@ import { vocabTierOf } from './vocab.ts'
 export { computeDashboardStats } from './dashboard.ts'
 export { applyExerciseResult } from './progress.ts'
 
-const HOUR = 3_600_000
-/** 离上次练习这么久，才需要正式热身。 */
-const WARMUP_GAP_MS = 4 * HOUR
 /** 断学超过这么多天，先来一节回归热身。 */
 const COMEBACK_DAYS = 7
 const COMEBACK_SIZE = 10
@@ -38,6 +35,8 @@ const COMEBACK_SIZE = 10
 const HOLDOUT_REVIEW_DAYS = 7
 /** 骨架学到三分之一，真文开始进入推荐路线。 */
 const READING_FROM_SKELETON_SHARE = 1 / 3
+/** 每学这么多节新课，插一节巩固课。 */
+export const CONSOLIDATE_EVERY = 5
 
 export interface PlannerDeps {
   registry?: GeneratorRegistry
@@ -72,6 +71,9 @@ interface AddOptions {
   sentenceScope?: GeneratorContext['sentenceScope']
   /** 出关检验要重考刚练过的素材，不受「已用过」限制。 */
   allowRepeat?: boolean
+  allowLocked?: boolean
+  prefer?: ReadonlySet<string>
+  avoid?: ReadonlySet<string>
 }
 
 /** 会话构建过程中的状态：已用素材、各题型次数、每个学习项出现了几次。 */
@@ -81,6 +83,7 @@ class Session {
   private used = new Set<string>()
   private readonly kindCount = new Map<string, number>()
   private readonly touched = new Map<string, number>()
+  private readonly lastAt = new Map<string, number>()
 
   constructor(env: Env) {
     this.env = env
@@ -94,15 +97,20 @@ class Session {
   }
 
   addWith(generator: ExerciseGenerator, target: Target, options: AddOptions): boolean {
-    const { repo, rng, maxKanaOrder, allowLocked, seenKana, progress } = this.env
-    const { phase, pin, sentenceScope, allowRepeat, stage = stageOf(progress.items[target.id]) } = options
+    const { repo, rng, maxKanaOrder, seenKana, progress } = this.env
+    const { phase, pin, sentenceScope, allowRepeat, allowLocked = this.env.allowLocked, prefer, avoid, stage = stageOf(progress.items[target.id]) } = options
     const exercise = generator.generate({
-      repo, rng, targetId: target.id, stage, maxKanaOrder, allowLocked, seenKana, pin, sentenceScope, used: allowRepeat ? new Set() : this.used,
+      repo, rng, targetId: target.id, stage, maxKanaOrder, allowLocked, seenKana, pin, sentenceScope, prefer, avoid, used: allowRepeat ? new Set() : this.used,
     })
     if (!exercise) return false
     this.used.add(`${exercise.kind}:${exercise.contentKey}`)
+    // 刚补全过的词马上又让人读，等于送答案；两种题型共用一份「已用」。
+    if (exercise.kind === 'kana_word_read' || exercise.kind === 'kana_word_fill') this.used.add(`kana_word_read:${exercise.wordId}`).add(`kana_word_fill:${exercise.wordId}`)
     this.kindCount.set(generator.id, (this.kindCount.get(generator.id) ?? 0) + 1)
-    this.touched.set(target.id, this.touches(target.id) + 1)
+    for (const id of exercise.itemIds) {
+      this.touched.set(id, this.touches(id) + 1)
+      this.lastAt.set(id, this.exercises.length)
+    }
     this.exercises.push({ ...exercise, id: `${this.exercises.length + 1}:${exercise.id}`, role: target.role, phase })
     return true
   }
@@ -124,16 +132,17 @@ class Session {
       .some((generator) => this.addWith(generator, target, options))
   }
 
-  /** 从目标里挑这节课碰得最少的那个，出一道指定题型。 */
+  /** 从目标里挑这节课碰得最少的那个，出一道指定题型。刚考过的排最后：隔几题再见，才算真的想起来。 */
   addForLeastTouched(module: StudyModule, kind: ExerciseKind, targets: readonly Target[], options: AddOptions): boolean {
-    const last = this.exercises.at(-1)?.itemIds[0]
+    const last = new Set(this.exercises.at(-1)?.itemIds)
     return [...targets]
-      .sort((a, b) => this.touches(a.id) - this.touches(b.id) || Number(a.id === last) - Number(b.id === last))
+      .sort((a, b) =>
+        Number(last.has(a.id)) - Number(last.has(b.id)) || this.touches(a.id) - this.touches(b.id) || (this.lastAt.get(a.id) ?? -1) - (this.lastAt.get(b.id) ?? -1))
       .some((target) => this.add(module, kind, target, options))
   }
 }
 
-// ---------------------------------------------------------------- 第 1 步：温故
+// ---------------------------------------------------------------- 第 1 步：先复习
 
 const byWeakness = (progress: UserProgressState) => (a: string, b: string) =>
   levelRank(levelOf(progress, a)) - levelRank(levelOf(progress, b)) || (progress.items[a]?.lastSeenAt ?? 0) - (progress.items[b]?.lastSeenAt ?? 0)
@@ -145,8 +154,6 @@ function isReviewable(env: Env, item: ItemProgress): boolean {
   if (word) return vocabTierOf(word) !== 'on_demand'
   return item.module !== 'reading' || (env.repo.passageById.has(item.id) && env.repo.moduleIds.reading.includes(item.id))
 }
-
-const isWeakToday = (env: Env, item: ItemProgress) => item.streak === 0 && item.wrongCount > 0 && item.lastSeenAt !== null && daysBetween(item.lastSeenAt, env.now) === 0
 
 /** 正在学的易混字：对方也见过了，现在最容易搞混。 */
 function isActivelyConfusable(env: Env, item: ItemProgress): boolean {
@@ -174,39 +181,56 @@ function interleave(items: readonly ItemProgress[]): ItemProgress[] {
   return Array.from({ length: Math.max(0, ...queues.map((queue) => queue.length)) }, (_, index) => queues.flatMap((queue) => queue.slice(index, index + 1))).flat()
 }
 
-function warmupLimit(env: Env): { limit: number; carryOver: boolean } {
-  const { progress, preset, now } = env
-  if (progress.lastSessionAt === null) return { limit: 0, carryOver: false }
-  const newDay = daysBetween(progress.lastSessionAt, now) > 0
-  // 同一天接着学：只带一两道刚才没答好的，不重新热身。
-  if (!newDay && now - progress.lastSessionAt < WARMUP_GAP_MS) return { limit: preset.warmup.sameDay, carryOver: true }
-  // 昨天学得越多，今天第一课热身越长。
-  const extra = sessionsOn(progress, now) === 0 ? Math.max(0, sessionsYesterday(progress, now) - 1) : 0
-  return { limit: Math.min(preset.warmup.maxAfterHeavyDay, preset.warmup.max + extra), carryOver: false }
-}
-
 function addReview(session: Session, env: Env, item: ItemProgress, phase: ExercisePhase, allowRepeat = false): boolean {
   const rested = item.lastSeenAt !== null && daysBetween(item.lastSeenAt, env.now) >= HOLDOUT_REVIEW_DAYS
   const target: Target = { id: item.id, role: 'review' }
   // 第 3 句的假名还没学过时，退回平时的例句。
   if (item.module === 'skeleton' && rested && session.addByStage('skeleton', target, { phase, allowRepeat, sentenceScope: 'holdout' })) return true
-  return session.addByStage(item.module, target, { phase, allowRepeat })
+  // 自己提前挑着学过的，假名没学全也要能复习，不然会一直欠着。
+  return session.addByStage(item.module, target, { phase, allowRepeat }) || (item.module !== 'kana' && session.addByStage(item.module, target, { phase, allowRepeat, allowLocked: true }))
 }
 
-function addWarmup(session: Session, env: Env, lessonIds: readonly string[], cap: number, module?: StudyModule) {
-  const { limit, carryOver } = warmupLimit(env)
-  const exclude = new Set(lessonIds)
-  const priority = new Set(env.progress.priorityWarmupIds)
-  let items = reviewCandidates(env, exclude, module)
-  if (carryOver) {
-    const weak = Object.values(env.progress.items).filter((item) => isReviewable(env, item) && !exclude.has(item.id) && (!module || item.module === module) && isWeakToday(env, item))
-    items = [...new Set([...items.filter((item) => priority.has(item.id)), ...weak])]
-  } else if (!module) items = [...items.filter((item) => priority.has(item.id)), ...interleave(items.filter((item) => !priority.has(item.id)))]
-  const max = Math.min(limit, cap)
-  for (const item of items) {
-    if (session.exercises.length >= max) break
-    addReview(session, env, item, 'warmup')
+const charOf = (env: Env, id: string) => env.repo.kanaById.get(id)?.char ?? ''
+
+/** 假名：答错过还没补回来的、或者还差一次「不看选项也认得」的，单独考；其余放进词里一次考几个。 */
+function addKanaReview(session: Session, env: Env, item: ItemProgress, phase: ExercisePhase, due: ReadonlySet<string>): boolean {
+  const target: Target = { id: item.id, role: 'review' }
+  if (!item.hardEvidencePassed && item.distinctDays.length > 0) {
+    if (session.add('kana', 'kana_romaji_input', target, { phase, stage: 3 }) || session.add('kana', 'kana_word_sprint', target, { phase, stage: 3 })) return true
   }
+  if (item.streak > 0 && session.add('kana', 'kana_word_read', target, { phase, prefer: due })) return true
+  return addReview(session, env, item, phase)
+}
+
+/** 按顺序复习，最多出 max 题；一个词顺带考到的字不再单独出题。 */
+function addReviews(session: Session, env: Env, items: readonly ItemProgress[], max: number) {
+  const start = session.exercises.length
+  const pending = new Map(items.map((item) => [item.id, item]))
+  for (const item of items) {
+    if (session.exercises.length - start >= max) return
+    if (!pending.delete(item.id)) continue
+    const dueKana = new Set([...pending.values()].filter((other) => other.module === 'kana').map((other) => charOf(env, other.id)))
+    const added = item.module === 'kana' ? addKanaReview(session, env, item, 'warmup', dueKana) : addReview(session, env, item, 'warmup')
+    if (added) for (const id of session.exercises[session.exercises.length - 1].itemIds) pending.delete(id)
+  }
+}
+
+/** 到期的内容，出关没过的在最前，其余各模块轮流。 */
+function dueForReview(env: Env, exclude: ReadonlySet<string> = new Set(), module?: StudyModule): ItemProgress[] {
+  const items = reviewCandidates(env, exclude, module)
+  const priority = new Set(env.progress.priorityWarmupIds)
+  return [...items.filter((item) => priority.has(item.id)), ...interleave(items.filter((item) => !priority.has(item.id)))]
+}
+
+/** 到期的全部清完要几题（数到 limit 为止）。 */
+function reviewLoad(env: Env, limit: number): number {
+  const session = new Session(env)
+  addReviews(session, env, dueForReview(env), limit)
+  return session.exercises.length
+}
+
+function addWarmup(session: Session, env: Env, lessonIds: readonly string[], max: number, module?: StudyModule) {
+  addReviews(session, env, dueForReview(env, new Set(lessonIds), module), max)
 }
 
 // ---------------------------------------------------------------- 假名课
@@ -218,49 +242,66 @@ function splitBatches<T>(items: readonly T[]): T[][] {
   return [items.slice(0, first), items.slice(first)]
 }
 
-/** 正课（不含热身）的目标步数。 */
-const KANA_CORE_STEPS = 22
-const DRILL_ORDER: ExerciseKind[] = ['kana_font_hunt', 'kana_word_fill', 'kana_confusable_duel', 'kana_word_fill', 'kana_romaji_input', 'kana_confusable_duel', 'kana_word_fill', 'kana_romaji_input']
-/** 某种题型暂时出不了（比如还没有易混对）时，用这些补足。 */
-const DRILL_FILLERS: ExerciseKind[] = ['kana_romaji_input', 'kana_word_fill', 'kana_font_hunt', 'kana_word_sprint', 'kana_choice']
+/** 出关和课末小读之前，每个新字至少碰这么多次；加上那两次，一课里见 6～8 次。 */
+const NEW_KANA_TOUCHES = 5
+/** 已经认得的字再上一遍课，混练可以少些。 */
+const KNOWN_KANA_TOUCHES = 3
+/** 这节课已经出现够多次的字，挑词时让一让。 */
+const ENOUGH_TOUCHES = 6
+const MAX_DRILL_STEPS = 18
+/** 一半以上的题放在词里认。 */
+const DRILL_ORDER: ExerciseKind[] = ['kana_font_hunt', 'kana_word_read', 'kana_word_fill', 'kana_confusable_duel', 'kana_word_read', 'kana_word_fill', 'kana_romaji_input', 'kana_word_read']
+/** 第 1 课课末一定读到的两个词，开头就告诉用户。 */
+export const FIRST_LESSON_WORDS = ['ない', 'する'] as const
 
-function planKanaLesson(env: Env, ids: readonly string[], warmupModule?: StudyModule): Exercise[] {
-  const { progress, repo, rng, seenKana } = env
+/** 课末小读：用学过的字读几句真日文。 */
+function addMiniRead(session: Session, targetId: string, chars: Iterable<string>, options: Pick<AddOptions, 'stage' | 'pin'>): boolean {
+  return session.add('kana', 'kana_mini_read', { id: targetId, role: 'practice' }, { phase: 'read', prefer: new Set(chars), ...options })
+}
+
+function planKanaLesson(env: Env, ids: readonly string[], review: { max: number; module?: StudyModule }): Exercise[] {
+  const { progress, rng, seenKana } = env
   const session = new Session(env)
-  addWarmup(session, env, ids, Number.POSITIVE_INFINITY, warmupModule)
+  addWarmup(session, env, ids, review.max, review.module)
   const targets = ids.map((id): Target => ({ id, role: levelOf(progress, id) === 'unseen' ? 'new' : 'practice' }))
-  const meet = (id: string) => seenKana.add(repo.kanaById.get(id)?.char ?? '')
-  const start = session.exercises.length
+  const hasNew = targets.some((target) => target.role === 'new')
 
-  // 第 2 步：分批学新。全都认过的课直接进入混练。
-  if (targets.some((target) => target.role === 'new'))
+  // 第 2 步：分批学新。全都认过的课直接进入混练。考的顺序和讲的顺序一样，两次之间总隔着别的字。
+  if (hasNew)
     for (const batch of splitBatches(targets)) {
       for (const target of batch) {
-        meet(target.id)
+        seenKana.add(charOf(env, target.id))
         if (target.role === 'new') session.add('kana', 'kana_intro', target, { phase: 'learn', stage: 0 })
       }
-      for (const target of rng.shuffle(batch)) session.add('kana', 'kana_choice', target, { phase: 'learn', stage: 1 })
+      for (const target of batch) session.add('kana', 'kana_choice', target, { phase: 'learn', stage: 1 })
     }
 
-  // 第 3 步：混练。每次都挑这节课碰得最少的字。
-  const learned = session.exercises.length - start
-  const drillSize = Math.max(6, Math.min(8, KANA_CORE_STEPS - learned - targets.length))
-  const limit = session.exercises.length + drillSize
-  const drill = (kind: ExerciseKind, pool: readonly Target[] = targets) =>
-    session.exercises.length < limit && session.addForLeastTouched('kana', kind, rng.shuffle(pool), { phase: 'drill', stage: 2 })
-  const undrilled = () => targets.filter((target) => !session.exercises.some((exercise) => exercise.phase === 'drill' && exercise.itemIds[0] === target.id))
-  for (const kind of DRILL_ORDER) {
-    // 剩下的名额刚好够还没练到的字时，留给它们。
-    const waiting = undrilled()
-    drill(kind, waiting.length >= limit - session.exercises.length ? waiting : targets)
+  // 第 3 步：混练。每次挑碰得最少、又不是刚考过的字，直到每个字都见够次数。
+  const goal = hasNew ? NEW_KANA_TOUCHES : KNOWN_KANA_TOUCHES
+  const charsWhere = (test: (touches: number) => boolean) => new Set(targets.filter((target) => test(session.touches(target.id))).map((target) => charOf(env, target.id)))
+  for (let step = 0; step < MAX_DRILL_STEPS && targets.some((target) => session.touches(target.id) < goal); step += 1) {
+    const options: AddOptions = { phase: 'drill', stage: 2, prefer: charsWhere((touches) => touches < goal), avoid: charsWhere((touches) => touches >= ENOUGH_TOUCHES) }
+    const kinds = DRILL_ORDER.map((_, index) => DRILL_ORDER[(step + index) % DRILL_ORDER.length])
+    const drill = (kind: ExerciseKind, allowRepeat: boolean) => {
+      const last = new Set(session.exercises.at(-1)?.itemIds)
+      const waiting = targets.filter((target) => session.touches(target.id) < goal && !last.has(target.id))
+      const pool = waiting.length > 0 ? waiting : targets.filter((target) => !last.has(target.id))
+      return session.addForLeastTouched('kana', kind, rng.shuffle(pool.length > 0 ? pool : targets), { ...options, allowRepeat })
+    }
+    // 题型暂时出不了（比如还没有易混对、含它的词用完了）就换下一种，最后才重复。
+    if (!kinds.some((kind) => drill(kind, false)) && !(['kana_romaji_input', 'kana_choice'] as const).some((kind) => drill(kind, true))) break
   }
-  while (session.exercises.length < limit && (DRILL_FILLERS.some((kind) => drill(kind, undrilled())) || DRILL_FILLERS.some((kind) => drill(kind))));
 
   // 第 4 步：全部新字无提示再来一遍。ー、っ 没有自己的读音，改成选读法。
-  for (const target of rng.shuffle(targets)) {
+  const last = new Set(session.exercises.at(-1)?.itemIds)
+  for (const target of rng.shuffle(targets).sort((a, b) => Number(last.has(a.id)) - Number(last.has(b.id)))) {
     const options: AddOptions = { phase: 'checkout', stage: 3, allowRepeat: true }
     if (!session.add('kana', 'kana_romaji_input', target, options)) session.add('kana', 'kana_choice', target, options)
   }
+
+  // 第 5 步：当天用上。
+  const isFirst = hasNew && ids[0] === curriculumOf(env.repo)[0].itemIds[0]
+  if (ids.length > 0) addMiniRead(session, ids[0], ids.map((id) => charOf(env, id)), { stage: 0, pin: isFirst ? FIRST_LESSON_WORDS.join('+') : undefined })
   return session.exercises
 }
 
@@ -283,13 +324,12 @@ function kanaGroupTargets(env: Env, groupId: string): { ids: string[]; before: L
 // ---------------------------------------------------------------- 骨架课
 
 const SKELETON_CORE_STEPS = 15
-const MAX_SKELETON_WARMUP = 3
 const MAX_TRAPS = 3
 
-function planSkeletonLesson(env: Env, ids: readonly string[], warmupModule?: StudyModule): Exercise[] {
+function planSkeletonLesson(env: Env, ids: readonly string[], review: { max: number; module?: StudyModule }): Exercise[] {
   const { progress, rng } = env
   const session = new Session(env)
-  addWarmup(session, env, ids, MAX_SKELETON_WARMUP, warmupModule)
+  addWarmup(session, env, ids, review.max, review.module)
   const targets = ids.map((id): Target => ({ id, role: levelOf(progress, id) === 'unseen' ? 'new' : 'practice' }))
   const limit = session.exercises.length + SKELETON_CORE_STEPS - targets.length
   const room = () => session.exercises.length < limit
@@ -312,18 +352,17 @@ function planSkeletonLesson(env: Env, ids: readonly string[], warmupModule?: Stu
 // ---------------------------------------------------------------- 词和短文
 
 const KATAKANA_PER_VOCAB_LESSON = 3
-const VOCAB_CHECKOUT = 5
 
 function planVocabLesson(env: Env, ids: readonly string[]): Exercise[] {
   const { repo, progress, rng, learnedOrder } = env
   const session = new Session(env)
-  addWarmup(session, env, ids, Number.POSITIVE_INFINITY)
+  addWarmup(session, env, ids, env.preset.review.lesson)
   const targets = ids.map((id): Target => ({ id, role: levelOf(progress, id) === 'unseen' ? 'new' : 'practice' }))
   for (const target of targets) session.addByStage('vocab', target, { phase: 'learn', stage: 0 })
   // 片假名词只练拼读，每次换几个没见过的。
   const katakana = (repo.vocabByTier.get('katakana_skill') ?? []).filter((item) => repo.groupOrder(item.min_kana_group_id) <= learnedOrder && !hasMet(progress, item.id))
   for (const item of katakana.slice(0, KATAKANA_PER_VOCAB_LESSON)) session.addByStage('vocab', { id: item.id, role: 'practice' }, { phase: 'drill', stage: 0 })
-  for (const target of rng.shuffle(targets).slice(0, VOCAB_CHECKOUT)) session.addByStage('vocab', target, { phase: 'checkout', stage: 3, allowRepeat: true })
+  for (const target of rng.shuffle(targets)) session.addByStage('vocab', target, { phase: 'checkout', stage: 3, allowRepeat: true })
   return session.exercises
 }
 
@@ -334,7 +373,7 @@ function addPassage(session: Session, target: Target, stage?: LadderStage) {
 
 function planReadingLesson(env: Env, ids: readonly string[]): Exercise[] {
   const session = new Session(env)
-  addWarmup(session, env, ids, Number.POSITIVE_INFINITY)
+  addWarmup(session, env, ids, env.preset.review.lesson)
   for (const id of ids) addPassage(session, { id, role: levelOf(env.progress, id) === 'unseen' ? 'new' : 'practice' })
   return session.exercises
 }
@@ -343,7 +382,7 @@ function planReadingLesson(env: Env, ids: readonly string[]): Exercise[] {
 function pickForPractice(env: Env, ids: readonly string[]): Target[] {
   const { progress, now } = env
   const met = ids.filter((id) => hasMet(progress, id)).sort(byWeakness(progress))
-  const due = met.filter((id) => isDue(progress.items[id], now)).slice(0, env.preset.warmup.max)
+  const due = met.filter((id) => isDue(progress.items[id], now)).slice(0, env.preset.review.picked)
   return [
     ...due.map((id): Target => ({ id, role: 'review' })),
     ...ids.filter((id) => !hasMet(progress, id)).map((id): Target => ({ id, role: 'new' })),
@@ -410,32 +449,62 @@ export function nextLesson(progress: UserProgressState, preset: CourseDesignPres
 
 function planLesson(env: Env, lesson: Lesson): Exercise[] {
   switch (lesson.module) {
-    case 'kana': return planKanaLesson(env, lesson.itemIds)
-    case 'skeleton': return planSkeletonLesson(env, lesson.itemIds)
+    case 'kana': return planKanaLesson(env, lesson.itemIds, { max: env.preset.review.lesson })
+    case 'skeleton': return planSkeletonLesson(env, lesson.itemIds, { max: env.preset.review.lesson })
     case 'vocab': return planVocabLesson(env, lesson.itemIds)
     case 'reading': return planReadingLesson(env, lesson.itemIds)
   }
 }
 
-/** 只拿真正快忘掉的：离上次越久、原来记得越浅，越靠前。不够就换题型再来一轮。 */
-function planReviewOnly(env: Env, size: number): Exercise[] {
+/** 学过的全部内容，最快忘掉的在前：离上次越久、原来记得越浅，越靠前。 */
+function byForgetting(env: Env): ItemProgress[] {
   const { progress, now } = env
   const forgetting = (item: ItemProgress) => {
     const interval = item.lastSeenAt !== null && item.nextDueAt !== null ? Math.max(1, daysBetween(item.lastSeenAt, item.nextDueAt)) : 1
     return item.lastSeenAt === null ? 0 : daysBetween(item.lastSeenAt, now) / interval
   }
   const priority = new Set(progress.priorityWarmupIds)
-  const items = Object.values(progress.items)
+  return Object.values(progress.items)
     .filter((item) => isReviewable(env, item))
     .sort((a, b) => Number(priority.has(b.id)) - Number(priority.has(a.id)) || Number(isDue(b, now)) - Number(isDue(a, now)) || forgetting(b) - forgetting(a))
+}
+
+/** 只复习，凑满 size 题：先每样一次，不够就换题型再来一轮。 */
+function planReviewOnly(env: Env, size: number): Exercise[] {
+  const items = byForgetting(env)
   const session = new Session(env)
-  for (const allowRepeat of [false, false, true, true])
+  addReviews(session, env, items, size)
+  for (const allowRepeat of [false, true, true])
     for (const item of items) {
       if (session.exercises.length >= size) return session.exercises
       addReview(session, env, item, 'warmup', allowRepeat)
     }
   return session.exercises
 }
+
+/** 巩固课到期内容不多时，至少复习这么多题。 */
+const CONSOLIDATION_MIN = 10
+const CONSOLIDATION_READS = 2
+/** 小读从最不稳的这些假名里挑句子。 */
+const CONSOLIDATION_READ_KANA = 12
+
+/** 巩固课：不学新字，先清到期的，再读几句学过的。 */
+function planConsolidation(env: Env): Exercise[] {
+  const { progress, preset } = env
+  const session = new Session(env)
+  addReviews(session, env, dueForReview(env), preset.review.consolidation)
+  const missing = CONSOLIDATION_MIN - session.exercises.length
+  if (missing > 0) addReviews(session, env, byForgetting(env).filter((item) => session.touches(item.id) === 0), missing)
+  if (session.exercises.length === 0) return []
+  const kana = env.repo.moduleIds.kana.filter((id) => (progress.items[id]?.correctCount ?? 0) > 0).sort(byWeakness(progress)).slice(0, CONSOLIDATION_READ_KANA)
+  for (let count = 0; count < CONSOLIDATION_READS && kana.length > 0; count += 1)
+    addMiniRead(session, kana[0], kana.map((id) => charOf(env, id)), { stage: 4 })
+  return session.exercises
+}
+
+/** 该不该先停一停新课：学满几节，或者到期的一节课清不完。 */
+const needsConsolidation = (env: Env) =>
+  env.progress.newLessonsSinceReview >= CONSOLIDATE_EVERY || reviewLoad(env, env.preset.review.lesson + 1) > env.preset.review.lesson
 
 // ---------------------------------------------------------------- 补弱特训
 
@@ -521,8 +590,8 @@ function planShowcase(env: Env): Exercise[] {
 export const MAX_CHECKOUT_RETRIES = 2
 
 /**
- * 出关检验答完一题后调用：答错就把这题插回队尾，最多重考 2 次；
- * 仍不稳则放行，parkedItemIds 交给 parkForWarmup 排进下次热身。
+ * 出关检验答完一题后调用：答错就把这题插回出关检验的末尾，最多重考 2 次；
+ * 仍不稳则放行，parkedItemIds 交给 parkForWarmup 排进下次复习。课末小读始终留在最后。
  */
 export function applyCheckoutAnswer(plan: SessionPlan, exerciseId: string, correct: boolean): { plan: SessionPlan; parkedItemIds: string[] } {
   const exercise = plan.exercises.find((item) => item.id === exerciseId)
@@ -538,7 +607,9 @@ export function applyCheckoutAnswer(plan: SessionPlan, exerciseId: string, corre
     exercise.kind === 'kana_romaji_input' ? { ...exercise, id, attempt, tiles: rng.shuffle(exercise.tiles) }
     : 'options' in exercise ? { ...exercise, id, attempt, options: rng.shuffle(exercise.options) }
     : { ...exercise, id, attempt }
-  return { plan: { ...plan, exercises: [...plan.exercises, retry] }, parkedItemIds: [] }
+  const readAt = plan.exercises.findIndex((item) => item.phase === 'read')
+  const at = readAt < 0 ? plan.exercises.length : readAt
+  return { plan: { ...plan, exercises: [...plan.exercises.slice(0, at), retry, ...plan.exercises.slice(at)] }, parkedItemIds: [] }
 }
 
 // ---------------------------------------------------------------- 入口
@@ -582,6 +653,7 @@ export function buildSessionPlan(
   let eggOrder = 0
   let eggKana = env.seenKana
   let isComeback = false
+  let step: SessionPlan['step'] = null
 
   switch (options.mode) {
     case 'recommended': {
@@ -596,8 +668,15 @@ export function buildSessionPlan(
         }
       }
       const lesson = nextLesson(progress, preset, repo)
-      exercises = lesson ? planLesson(env, lesson) : planReviewOnly({ ...env, maxKanaOrder: LAST_KANA_ORDER }, size)
-      titleZh = lesson?.titleZh ?? '保持手感'
+      if (!lesson || needsConsolidation(env)) {
+        exercises = planConsolidation(env)
+        titleZh = lesson ? '巩固课：不学新的，把学过的认牢' : '保持手感'
+        step = 'consolidation'
+      } else {
+        exercises = planLesson(env, lesson)
+        titleZh = lesson.titleZh
+        step = 'lesson'
+      }
       eggOrder = learned
       break
     }
@@ -610,7 +689,7 @@ export function buildSessionPlan(
       const scoped = { ...env, maxKanaOrder: Math.max(learned, group.order_no), seenKana: seen }
       exercises = options.exerciseKind
         ? planSingleKind({ ...scoped, allowLocked: true, seenKana: new Set([...seen, ...own.map((item) => item.char)]) }, 'kana', own.map((item) => item.id), options.exerciseKind, size)
-        : planKanaLesson(scoped, ids, 'kana')
+        : planKanaLesson(scoped, ids, { max: preset.review.picked, module: 'kana' })
       titleZh = group.title_zh
       eggOrder = group.order_no
       eggKana = seen
@@ -623,7 +702,7 @@ export function buildSessionPlan(
       else {
         const parts = chunkEvenly(ids, SKELETON_POINTS_PER_LESSON)
         const next = parts.find((part) => !part.every((id) => hasMet(progress, id) && levelOf(progress, id) !== 'unseen'))
-        exercises = planSkeletonLesson(chosen, next ?? [...ids].sort(byWeakness(progress)).slice(0, SKELETON_POINTS_PER_LESSON), 'skeleton')
+        exercises = planSkeletonLesson(chosen, next ?? [...ids].sort(byWeakness(progress)).slice(0, SKELETON_POINTS_PER_LESSON), { max: preset.review.picked, module: 'skeleton' })
       }
       titleZh = points[0].group_title_zh
       break
@@ -675,7 +754,8 @@ export function buildSessionPlan(
       break
   }
 
-  const showEgg = options.mode !== 'exam' && options.mode !== 'weakness_drill' && options.mode !== 'baseline'
+  // 课末已经读过真句子的课，不再另送彩蛋。
+  const showEgg = !['exam', 'weakness_drill', 'baseline'].includes(options.mode) && !exercises.some((exercise) => exercise.kind === 'kana_mini_read')
   return {
     id: `${preset.id}:${seed}`,
     mode: options.mode,
@@ -684,6 +764,7 @@ export function buildSessionPlan(
     exercises,
     easterEgg: showEgg ? buildRealJapaneseEgg(repo, eggOrder, env.rng, eggKana) : null,
     isComeback,
+    step,
     gentleRestTipZh: gentleRestTip(progress, options.now),
   }
 }

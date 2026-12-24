@@ -5,6 +5,7 @@ import { EXAMS, type SessionOptions } from '../engine/index.ts'
 import type { StudySession } from '../hooks/useStudySession.ts'
 import { useDashboardStats, useStudyStore } from '../hooks/useStudyStore.ts'
 import { describeItem, formatSeconds } from '../ui/labels.ts'
+import { BASE_KANA_IDS, litCount } from '../ui/kanaChart.ts'
 import { examUrl, findNextStep } from '../ui/route.ts'
 import { sessionUrl } from '../ui/sessionParams.ts'
 import { Ja, LevelTag, RestTip } from './common.tsx'
@@ -16,7 +17,7 @@ function averagePace({ plan, log }: StudySession): { label: string; value: strin
   const timed = log.flatMap((entry, index) => {
     const exercise = plan.exercises[index]
     if (!entry.scored || entry.rtMs === null) return []
-    const ms = exercise.kind === 'kana_word_sprint' ? entry.rtMs / exercise.charCount : entry.rtMs
+    const ms = exercise.kind === 'kana_word_sprint' ? entry.rtMs / exercise.charCount : exercise.kind === 'kana_word_read' ? entry.rtMs / exercise.itemIds.length : entry.rtMs
     return [{ ms, quick: exercise.module === 'kana' && exercise.kind !== 'kana_font_hunt' }]
   })
   const quick = timed.filter((item) => item.quick)
@@ -50,7 +51,7 @@ export function SessionResult({ session, options, search }: { session: StudySess
   return (
     <>
       <div className="st-body st-result">
-        <h1>{plan.isComeback ? '热身完成' : options.mode === 'weakness_drill' ? '补弱做完了' : '这一课学完了'}</h1>
+        <h1>{plan.isComeback ? '热身完成' : plan.step === 'consolidation' ? '巩固完了' : options.mode === 'weakness_drill' ? '补弱做完了' : '这一课学完了'}</h1>
         <p className="st-result-title">{options.mode === 'weakness_drill' ? EXAMS[options.examId].titleZh : plan.titleZh}</p>
         <dl className="st-stats">
           <div><dt>一次答对</dt><dd>{scored.length > 0 ? <>{correct}<small> / {scored.length}</small></> : '—'}</dd></div>
@@ -70,7 +71,10 @@ export function SessionResult({ session, options, search }: { session: StudySess
             {upgraded.some((item) => item.to === 'seen_today') && <p className="st-fine">明天再认得一次，才算「隔天还认得」。</p>}
           </section>
         )}
-        {parked.length > 0 && <p className="st-parked">还不稳的：<Ja>{parked.map((id) => describeItem(id).ja || describeItem(id).noteZh).join('、')}</Ja>。下次热身最先练，不用专门去补。</p>}
+        {parked.length > 0 && <p className="st-parked">还不稳的：<Ja>{parked.map((id) => describeItem(id).ja || describeItem(id).noteZh).join('、')}</Ja>。下次复习最先练，不用专门去补。</p>}
+        {upgraded.some(({ id, from }) => from === 'unseen' && BASE_KANA_IDS.has(id)) && (
+          <Link className="st-offer" to="/study/kana"><span><b>五十音图又亮了几个</b>平假名 {litCount(progress, 'hiragana')} / 46，片假名 {litCount(progress, 'katakana')} / 46</span><ArrowRight size={20} aria-hidden /></Link>
+        )}
         {exam && options.mode !== 'weakness_drill' && (
           <Link className="st-offer" to={exam.url}><span><b>第 {stationNo} 站「{station.titleZh}」的课都学完了</b>{exam.label}</span><ArrowRight size={20} aria-hidden /></Link>
         )}

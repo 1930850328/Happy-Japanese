@@ -1,12 +1,12 @@
-import * as Dialog from '@radix-ui/react-dialog'
-import { ExternalLink, Search, X } from 'lucide-react'
-import { useDeferredValue, useState, type ReactNode } from 'react'
+import { ExternalLink, Search } from 'lucide-react'
+import { useDeferredValue, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
 import type { ConfusableScript, KanaItem, KanaScript, SkeletonPoint, VocabCategory } from '../../generated/content/types.ts'
-import { Ja, LevelTag, MasteryCounts, Segmented, SpeakButton } from '../components/common.tsx'
+import { DetailDialog, ItemLevel, KanaDetail } from '../components/KanaDetail.tsx'
+import { Ja, MasteryCounts, Segmented, SpeakButton } from '../components/common.tsx'
 import { StudyShell } from '../components/StudyShell.tsx'
-import { contentRepo as repo, PRACTICE_SENTENCES, levelOf, romajiLabel, vocabTierOf, type VocabTier } from '../engine/index.ts'
+import { contentRepo as repo, PRACTICE_SENTENCES, levelOf, vocabTierOf, type VocabTier } from '../engine/index.ts'
 import { usePageTitle } from '../hooks/usePageTitle.ts'
 import { useDashboardStats, useStudyStore } from '../hooks/useStudyStore.ts'
 import { CATEGORIES, CATEGORY_LABEL, GENRE_LABEL, TIER_LABEL, TIERS } from '../ui/labels.ts'
@@ -49,8 +49,6 @@ function LibraryView() {
 }
 
 const Empty = () => <p className="st-empty">没有找到，换个词试试。</p>
-
-const ItemLevel = ({ id }: { id: string }) => <LevelTag level={useStudyStore((state) => levelOf(state.progress, id))} />
 
 /** 第 3 句留给阶段考试，图鉴里不提前露出。 */
 const practiceSentences = (pointId: string) => (repo.sentencesByPoint.get(pointId) ?? []).slice(0, PRACTICE_SENTENCES)
@@ -98,38 +96,6 @@ function KanaSection({ query }: { query: string }) {
         </section>
       ))}
     </>
-  )
-}
-
-function KanaDetail({ item }: { item: KanaItem }) {
-  return (
-    <div className="st-kana-detail">
-      <div className="st-kana-detail-head"><Ja serif>{item.char}</Ja><div><b>{romajiLabel(item)}</b><SpeakButton text={item.char} /></div></div>
-      <p className="st-kana-tags">
-        <span>{item.tier === 'core' ? '常用' : '少见'}</span>
-        {item.tier === 'core' && <ItemLevel id={item.id} />}
-        {item.pair_char && <span>{item.script === 'hiragana' ? '片假名' : '平假名'} <Ja serif>{item.pair_char}</Ja></span>}
-        {item.origin_kanji && <span>来自 <Ja serif>{item.origin_kanji}</Ja></span>}
-      </p>
-      <p className="st-mnemonic">{item.mnemonic_zh}</p>
-      {item.note && <p className="st-fine">{item.note}</p>}
-    </div>
-  )
-}
-
-function DetailDialog({ title, trigger, children }: { title: string; trigger: ReactNode; children: ReactNode }) {
-  return (
-    <Dialog.Root>
-      <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>
-      <Dialog.Portal>
-        <Dialog.Overlay className="st-overlay" />
-        <Dialog.Content className="st-root st-sheet" aria-describedby={undefined}>
-          <Dialog.Title className="st-sr">{title}</Dialog.Title>
-          {children}
-          <Dialog.Close className="st-icon-btn st-sheet-close" aria-label="关闭"><X size={20} aria-hidden /></Dialog.Close>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
   )
 }
 

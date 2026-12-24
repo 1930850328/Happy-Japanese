@@ -99,13 +99,11 @@ body:has(.st-root) { background: #fbf9f5; }
 .st-top.is-simple h1 { font-size: 26px; }
 .st-top.is-simple p { color: var(--st-soft); }
 .st-section-title { font-size: 18px; line-height: 1.5; padding: 28px 0 8px !important; }
-.st-map-note { padding: 14px 0 !important; font-size: 14px; color: var(--st-soft); }
 
 .st-nav { position: fixed; z-index: 20; inset: auto 0 0; display: flex; padding-bottom: env(safe-area-inset-bottom); background: var(--st-card); border-top: 1px solid var(--st-line); }
 .st-nav a { flex: 1; min-height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; color: var(--st-soft); }
 .st-nav a.active { color: var(--st-red-deep); font-weight: 700; }
 
-.st-brand { font-size: 18px; line-height: 1.4; padding: 4px 0 14px !important; }
 .st-lead { font-size: 18px; line-height: 1.6; }
 .st-btn-row { display: flex; gap: 10px; }
 .st-btn-row > * { flex: 1; min-width: 0; padding-inline: 8px; }
@@ -116,9 +114,7 @@ body:has(.st-root) { background: #fbf9f5; }
 .st-offer svg { flex: none; }
 .st-rest { font-size: 14px; color: var(--st-green); }
 
-/* ------------------------------------------------ 首页：第一次来 */
-.st-first-head > p { font-size: 14px; color: var(--st-soft); }
-.st-first-head h1 { padding: 2px 0 16px !important; font-size: 27px; line-height: 1.4; letter-spacing: 0.01em; }
+/* ------------------------------------------------ 第 1 课开头 */
 .st-trial { padding: 18px 18px 20px; border: 1px solid var(--st-line-strong); border-radius: 16px; background: var(--st-card); }
 .st-trial-ja { font-size: clamp(29px, 8.6vw, 40px); line-height: 1.5; text-align: center; white-space: nowrap; }
 .st-trial-ja mark, .st-key { color: var(--st-red); }
@@ -128,27 +124,18 @@ body:has(.st-root) { background: #fbf9f5; }
 .st-trial-options button { min-height: 58px; border: 1px solid var(--st-ink); border-radius: 12px; font-size: 17px; font-weight: 500; background: var(--st-paper); }
 .st-trial-options button:active { background: var(--st-wash); }
 .st-trial-answer { display: grid; gap: 8px; padding-top: 10px; animation: st-rise 300ms ease both; }
-.st-trial-answer h2 { font-size: 20px; line-height: 1.45; }
+.st-trial-answer h1 { font-size: 20px; line-height: 1.45; }
 .st-key { font-size: 20px; }
 .st-trial-answer dl { padding: 10px 14px; border-radius: 10px; background: var(--st-wash); }
 .st-trial-answer dl > div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .st-trial-answer dt { font-size: 17px; white-space: nowrap; }
 .st-trial-answer dd { font-size: 14px; white-space: nowrap; }
 .st-trial-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: -10px !important; font-size: 15px; }
-.st-first-go { padding: 16px 0 4px; text-align: center; }
-.st-first-go p { padding-top: 10px; font-size: 14px; color: var(--st-soft); }
-.st-first-go .st-ja-serif { color: var(--st-ink); font-size: 16px; white-space: nowrap; }
-.st-facts dl { display: grid; gap: 14px; padding: 4px 0 14px; }
-.st-facts dt { font-size: 16px; font-weight: 700; }
-.st-facts dd { font-size: 15px; color: var(--st-soft); }
 .st-kept { margin-top: 14px !important; font-size: 14px; color: var(--st-green); }
 
-/* ------------------------------------------------ 首页：回访 */
+/* ------------------------------------------------ 首页 */
 .st-today { display: grid; gap: 10px; padding: 18px 18px 20px; border: 1px solid var(--st-line-strong); border-radius: 16px; background: var(--st-card); }
-.st-today-where { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--st-soft); }
-.st-today-where span:last-child { flex: none; font-variant-numeric: tabular-nums; }
-.st-today-line { display: block; height: 4px; border-radius: 2px; overflow: hidden; background: var(--st-line); }
-.st-today-line i { display: block; height: 100%; background: var(--st-green); }
+.st-today-where { font-size: 14px; color: var(--st-soft); }
 .st-today-kana { padding-top: 8px !important; font-size: clamp(30px, 9.4vw, 44px); line-height: 1.35; }
 .st-today h2 { padding-bottom: 6px; font-size: 19px; line-height: 1.45; }
 .st-mastery { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 18px !important; border-block: 1px solid var(--st-line); }
@@ -173,8 +160,8 @@ body:has(.st-root) { background: #fbf9f5; }
 .is-cleared .st-station-head em { color: var(--st-green); }
 .st-station-goal { text-wrap: pretty; font-size: 14px; line-height: 1.55; color: var(--st-soft); }
 .st-station-head > svg { position: absolute; right: 2px; top: 10px; color: var(--st-soft); }
-.st-root :is(.st-station-head, .st-pick-toggle, .st-settings summary) > svg { flex: none; transition: transform 180ms; }
-.st-root :is(.st-station-head, .st-pick-toggle)[aria-expanded='true'] > svg, .st-settings[open] > summary > svg { transform: rotate(180deg); }
+.st-root :is(.st-station-head, .st-pick-toggle) > svg { flex: none; transition: transform 180ms; }
+.st-root :is(.st-station-head, .st-pick-toggle)[aria-expanded='true'] > svg { transform: rotate(180deg); }
 .st-station-body { padding-top: 8px; animation: st-in 220ms ease both; }
 .st-next { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 8px 14px; border-radius: 12px; font-size: 15px; line-height: 1.45; background: var(--st-red-wash); }
 .st-next em { flex: none; font-size: 13px; font-weight: 700; color: var(--st-red-deep); }
@@ -566,12 +553,58 @@ body:has(.st-root) { background: #fbf9f5; }
 .st-fallback h1 { font-size: 22px; }
 .st-fallback p { color: var(--st-soft); }
 
-/* ------------------------------------------------ 设置与存档 */
-.st-settings { margin-top: 12px; border-top: 1px solid var(--st-line-strong); }
-.st-root .st-settings > summary { display: flex; justify-content: space-between; min-height: 56px; font-size: 16px; color: var(--st-ink); text-decoration: none; list-style: none; }
-.st-settings > summary::-webkit-details-marker { display: none; }
+/* ------------------------------------------------ 首页 · 入口行与小图 */
+.st-home-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 10px; }
+.st-home-head h1 { font-size: 18px; line-height: 1.4; }
+.st-home-head .st-icon-btn { margin-right: -10px; }
+.st-today-note { font-size: 15px; color: var(--st-soft); }
+.st-home-row { display: flex; align-items: center; gap: 10px; }
+.st-home-row b { flex: 1; font-size: 16px; }
+.st-home-row > span { font-size: 14px; color: var(--st-soft); font-variant-numeric: tabular-nums; }
+.st-home-row svg { flex: none; color: var(--st-soft); }
+.st-home-row.is-link { min-height: 56px; margin-top: 4px; padding: 0 16px; }
+.st-home-map { display: grid; gap: 12px; margin-top: 14px; padding: 14px 16px 16px; border: 1px solid var(--st-line); border-radius: 16px; background: var(--st-card); }
+.st-map { display: flex; justify-content: space-between; }
+.st-map > span { display: grid; gap: 3px; }
+.st-map i { display: grid; place-items: center; width: 23px; height: 23px; border-radius: 5px; font-family: var(--st-sans-jp); font-size: 13px; line-height: 1; font-style: normal; color: #8f887a; background: var(--st-wash); }
+.st-map i.is-lit { color: #fff; background: var(--st-green); }
+.st-map i.is-blank { background: none; }
+
+/* ------------------------------------------------ 五十音图 */
+.st-sub-head { display: flex; align-items: center; gap: 4px; padding-bottom: 8px; }
+.st-sub-head .st-icon-btn { margin-left: -10px; }
+.st-sub-head h1 { font-size: 22px; line-height: 1.4; }
+.st-chart-note { padding: 12px 0 14px !important; }
+.st-chart { display: grid; gap: 7px; }
+.st-chart.is-5 { grid-template-columns: repeat(5, 1fr); }
+.st-chart.is-3 { grid-template-columns: repeat(3, 1fr); }
+.st-chart-tile { display: grid; justify-items: center; align-content: center; min-height: 62px; border: 1px solid var(--st-line); border-radius: 10px; color: #77705f; background: transparent; }
+.st-chart-tile .st-ja-serif { font-size: 24px; line-height: 1.3; }
+.st-chart-tile small { font-size: 12px; line-height: 1.3; }
+.st-chart-tile.is-lit { color: #fff; border-color: var(--st-green); background: var(--st-green); }
+
+/* ------------------------------------------------ 整词认读与课末小读 */
+.st-word-read { text-align: center; }
+.st-word-read .st-fill-word mark { color: var(--st-red); }
+.st-word-read-foot { min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 17px; color: var(--st-soft); }
+/* 选项长短不一时字号也要一样，免得靠大小猜。 */
+.st-word-read + .st-choices .st-choice { font-size: 20px; }
+.st-mini { display: grid; gap: 10px; }
+.st-mini li { display: flex; align-items: center; border: 1px solid var(--st-line-strong); border-radius: 14px; background: var(--st-card); }
+.st-mini li.is-open { border-color: #c5dacd; background: var(--st-green-wash); }
+.st-mini li > button:first-child { flex: 1; min-width: 0; display: grid; gap: 2px; min-height: 84px; padding: 12px 16px; text-align: left; align-content: center; color: var(--st-ink); }
+.st-mini .st-ja-serif { font-size: 24px; line-height: 1.45; }
+.st-mini mark { color: var(--st-red-deep); }
+.st-mini button > span:last-child { font-size: 15px; color: var(--st-soft); }
+.st-mini .is-open button > span:last-child { color: var(--st-green); }
+.st-promise { display: grid; gap: 6px; padding: 4px 0; text-align: center; }
+.st-promise > p { font-size: 34px; line-height: 1.4; }
+.st-promise h2 { font-size: 18px; line-height: 1.5; }
+.st-promise h2 .st-ja-serif { color: var(--st-red); white-space: nowrap; }
+
+/* ------------------------------------------------ 设置 */
 .st-setting { display: grid; gap: 10px; padding: 8px 0 20px; }
-.st-setting h3 { font-size: 16px; }
+.st-setting h2 { font-size: 16px; }
 .st-setting-message { font-size: 15px; color: var(--st-green); }
 .st-setting-message.is-error { color: var(--st-amber); }
 .st-import { display: grid; gap: 8px; padding: 16px; border: 1px solid var(--st-ink); border-radius: 12px; font-size: 15px; background: var(--st-card); }
