@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { isWordRomajiAccepted, type KanaWordSprintExercise } from '../../engine/index.ts'
 import { useHotkeys } from '../../hooks/useHotkeys.ts'
+import { feel } from '../../ui/feel.ts'
 import { Ja, SpeakButton } from '../common.tsx'
 import { Reveal, ResultDock } from './Dock.tsx'
 import type { ExerciseProps } from './types.ts'
@@ -41,7 +42,10 @@ export function KanaWordSprint({ exercise, onAnswer, onNext }: ExerciseProps<Kan
     const next = [...attempts, attempt]
     setAttempts(next)
     setDraft(text)
-    if (next.length < words.length) return
+    if (next.length < words.length) {
+      feel(attempt.correct ? 'right' : 'wrong', { step: next.length - 1 })
+      return
+    }
     onAnswer({
       correct: next.every((item) => item.correct),
       rtMs: next.reduce((sum, item) => sum + item.ms, 0),
@@ -81,7 +85,7 @@ export function KanaWordSprint({ exercise, onAnswer, onNext }: ExerciseProps<Kan
             <div className="st-choices is-grid">
               {word.options.map((option) => (
                 <button key={`${at}-${option.id}`} type="button" disabled={Boolean(showing)} onClick={() => submit(option.text)}
-                  className={`st-choice is-romaji ${isExam && showing ? (option.text === showing.text ? 'is-chosen' : 'is-dim') : showing ? (option.id === word.answerId ? 'is-answer' : option.text === showing.text ? 'is-picked-wrong' : 'is-dim') : ''}`}>
+                  className={`st-choice is-romaji ${isExam && showing ? (option.text === showing.text ? 'is-chosen' : 'is-dim') : showing ? (option.id === word.answerId ? (showing.correct ? 'is-answer is-hit' : 'is-answer') : option.text === showing.text ? 'is-picked-wrong' : 'is-dim') : ''}`}>
                   {option.text}
                 </button>
               ))}

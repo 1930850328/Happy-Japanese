@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Download, Upload } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Download, Upload, Vibrate, Volume2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -7,6 +7,7 @@ import { importProgressJson, PRESETS, type UserProgressState } from '../engine/i
 import { usePageTitle } from '../hooks/usePageTitle.ts'
 import { useStudyStore } from '../hooks/useStudyStore.ts'
 import { downloadProgress } from '../ui/archive.ts'
+import { canVibrate, feel, useFeelPrefs } from '../ui/feel.ts'
 import { sessionUrl } from '../ui/sessionParams.ts'
 
 export function StudySettingsPage() {
@@ -18,10 +19,30 @@ export function StudySettingsPage() {
           <Link to="/study" className="st-icon-btn" aria-label="回首页"><ArrowLeft size={22} aria-hidden /></Link>
           <h1>设置</h1>
         </header>
+        <Touch />
         <Archive />
         <Presets />
       </main>
     </StudyShell>
+  )
+}
+
+/** 开关打开的那一下，就按新设置给一次反馈。 */
+function Touch() {
+  const { vibrate, sound, toggle } = useFeelPrefs()
+  const rows = [
+    { key: 'vibrate', on: vibrate, icon: Vibrate, label: '震动', show: canVibrate() },
+    { key: 'sound', on: sound, icon: Volume2, label: '音效', show: true },
+  ] as const
+  return (
+    <section className="st-setting">
+      <h2>手感</h2>
+      <div className="st-switches">
+        {rows.filter((row) => row.show).map(({ key, on, icon: Icon, label }) => (
+          <button key={key} type="button" role="switch" aria-checked={on} onClick={() => { toggle(key); feel('right') }}><Icon size={20} aria-hidden /><b>{label}</b><i aria-hidden /></button>
+        ))}
+      </div>
+    </section>
   )
 }
 

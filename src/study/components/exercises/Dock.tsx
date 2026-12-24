@@ -2,6 +2,7 @@ import { Check, RotateCcw } from 'lucide-react'
 import { use, useEffect, useRef, type ReactNode } from 'react'
 
 import { useHotkeys } from '../../hooks/useHotkeys.ts'
+import { prefersReducedMotion } from '../../ui/feel.ts'
 import { WrongNote } from './wrongNote.ts'
 
 /** 刚出现的按钮先不响应，免得连点两下跳过下一屏。 */
@@ -63,7 +64,7 @@ export function ResultDock({ correct, title, children, onNext }: { correct: bool
 export function Reveal({ tone = 'plain', title, children }: { tone?: 'plain' | 'amber'; title?: string; children: ReactNode }) {
   const ref = useRef<HTMLElement>(null)
   useEffect(() => {
-    ref.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    ref.current?.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
   }, [])
   return (
     <section ref={ref} className={`st-reveal is-${tone}`}>

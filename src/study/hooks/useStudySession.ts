@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import { applyCheckoutAnswer, contentRepo, levelOf, levelRank, toExamResult, type Exercise, type MasteryLevel, type SessionOptions, type SessionPlan } from '../engine/index.ts'
+import { feel } from '../ui/feel.ts'
 import { planSession, useStudyStore, type AnswerInput, type BaselineStage, type ExamOutcome } from './useStudyStore.ts'
 
 export interface LogEntry {
@@ -79,6 +80,12 @@ function settle(options: SessionOptions, plan: SessionPlan, log: readonly LogEnt
   return { kind: 'baseline', stage: store.saveBaseline(answers) }
 }
 
+/** 到现在连着答对几题；讲解卡不算，也不打断。 */
+export function comboOf(log: readonly LogEntry[]): number {
+  const scored = log.filter((entry) => entry.scored)
+  return scored.length - 1 - scored.findLastIndex((entry) => !entry.correct)
+}
+
 export type SessionStage = 'exercise' | 'egg' | 'result'
 
 export interface StudySession {
@@ -115,9 +122,12 @@ export function useStudySession(key: string, options: SessionOptions): StudySess
     const activeMs = state.activeMs + Math.min(input.rtMs ?? 0, MAX_MS_PER_EXERCISE)
     const nextLog = [...log, { exerciseId: exercise.id, scored: !exercise.isExposure, correct: input.correct, rtMs: input.rtMs ?? null, hintUsed: final.hintUsed }]
     if (exercise.phase === 'exam') {
+      // 考试不揭晓，手感也不能分出对错。
+      feel('select')
       setState({ ...state, activeMs, log: nextLog, outcome: index === total - 1 ? settle(options, plan, nextLog) : null })
       return
     }
+    if (!exercise.isExposure) feel(input.correct ? 'right' : 'wrong', { step: comboOf(log) })
     const store = useStudyStore.getState()
     store.record(exercise, final)
     // 出关检验答错的题排到后面再来一次，所以总题数可能变多。

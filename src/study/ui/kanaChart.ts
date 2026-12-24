@@ -42,8 +42,9 @@ export const KANA_CHART: Record<KanaScript, { base: ChartCell[][]; more: ChartSe
 const baseItems = (script: KanaScript) => KANA_CHART[script].base.flat().filter((item): item is KanaItem => item !== null)
 export const BASE_KANA_IDS: ReadonlySet<string> = new Set([...baseItems('hiragana'), ...baseItems('katakana')].map((item) => item.id))
 
-/** 46 个基础字里亮了几个。 */
-export const litCount = (progress: UserProgressState, script: KanaScript) => baseItems(script).filter((item) => isKanaLit(progress, item.id)).length
+/** 46 个基础字里亮着的，按表里的顺序。 */
+export const litIds = (progress: UserProgressState, script: KanaScript) => baseItems(script).filter((item) => isKanaLit(progress, item.id)).map((item) => item.id)
+export const litCount = (progress: UserProgressState, script: KanaScript) => litIds(progress, script).length
 
 /** 没亮的字，在路线的哪一课会学到；从不排课的少见字为 null。 */
 export function lessonNoOf(item: KanaItem): number | null {

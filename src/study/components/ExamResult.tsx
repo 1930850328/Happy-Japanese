@@ -3,11 +3,13 @@ import { Link } from 'react-router-dom'
 
 import { EXAMS, STATIONS, type ExamEvaluation, type ExamSubMetric } from '../engine/index.ts'
 import { useDashboardStats, useStudyStore, type BaselineStage, type ExamOutcome } from '../hooks/useStudyStore.ts'
+import { useFinishCue } from '../hooks/useFinishCue.ts'
 import type { StudySession } from '../hooks/useStudySession.ts'
 import { describeItem, formatSeconds, STATION_GOAL } from '../ui/labels.ts'
 import { canCompareBaseline, drillUrl } from '../ui/route.ts'
 import { sessionUrl } from '../ui/sessionParams.ts'
 import { BaselineOffer, Ja } from './common.tsx'
+import { LitScene } from './LitScene.tsx'
 
 const SHOWN_WEAK = 12
 
@@ -33,10 +35,14 @@ export function ExamResult({ outcome }: { outcome: ExamOutcome }) {
   const total = subMetrics.reduce((sum, item) => sum + item.total, 0)
   const graduated = stats.stations.every((station) => station.status === 'cleared')
   const next = stats.currentStation
+  /** 考过假名，整栋楼一起亮。 */
+  const litScript = !passed || outcome.passedBefore ? null : examId === 'exam_hiragana' ? 'hiragana' : examId === 'exam_kana_all' ? 'katakana' : null
+  useFinishCue(litScript ? 46 : 0, passed)
   const skipped = passed && !outcome.passedBefore ? stats.stations.slice(0, STATIONS.findIndex((station) => station.examId === examId)).filter((station) => !station.exam?.passed) : []
   return (
     <>
       <div className="st-body st-result">
+        {litScript && <LitScene script={litScript} />}
         <div className={`st-score ${passed ? 'is-passed' : ''}`}>
           <div><h1>{title}</h1><p>{note}</p></div>
           <p className="st-score-number"><b>{scorePercent}</b>分<small>{correct} / {total} 题</small></p>

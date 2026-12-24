@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { contentRepo as repo, FIRST_LESSON_WORDS, type SessionPlan } from '../engine/index.ts'
+import { feel } from '../ui/feel.ts'
 import { Ja, SpeakButton } from './common.tsx'
 import { Dock, DockButton } from './exercises/Dock.tsx'
 
@@ -25,7 +26,7 @@ export function FirstLessonIntro({ plan, onStart }: { plan: SessionPlan; onStart
             <>
               <p className="st-prompt">这句是什么意思？没学过也猜一下</p>
               <div className="st-trial-options">
-                {[contrastZh, zh].map((option) => <button key={option} type="button" onClick={() => setPicked(option)}>{option}</button>)}
+                {[contrastZh, zh].map((option) => <button key={option} type="button" onClick={() => { setPicked(option); feel(option === zh ? 'right' : 'select') }}>{option}</button>)}
               </div>
             </>
           ) : (

@@ -24,7 +24,7 @@ function Courses() {
         <Link to="/study" className="st-icon-btn" aria-label="回首页"><ArrowLeft size={22} aria-hidden /></Link>
         <h1>全部课程</h1>
       </header>
-      <p className="st-fine st-chart-note">一共 4 站。照首页的按钮学就行；想挑着学、或考试跳过，都在这里。</p>
+      <p className="st-fine st-chart-note">想挑着学、考试跳过，都在这里。</p>
       <StationRoad />
       {mastery.unseen < mastery.total && <MasteryCounts counts={mastery} explain />}
       {canCompareBaseline(progress) && <BaselineOffer />}

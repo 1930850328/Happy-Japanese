@@ -1,14 +1,17 @@
 import { ArrowRight } from 'lucide-react'
+import type { CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 
-import { EXAMS, type SessionOptions } from '../engine/index.ts'
+import { contentRepo, EXAMS, type SessionOptions } from '../engine/index.ts'
+import { useFinishCue } from '../hooks/useFinishCue.ts'
 import type { StudySession } from '../hooks/useStudySession.ts'
 import { useDashboardStats, useStudyStore } from '../hooks/useStudyStore.ts'
 import { describeItem, formatSeconds } from '../ui/labels.ts'
-import { BASE_KANA_IDS, litCount } from '../ui/kanaChart.ts'
+import { BASE_KANA_IDS } from '../ui/kanaChart.ts'
 import { examUrl, findNextStep } from '../ui/route.ts'
 import { sessionUrl } from '../ui/sessionParams.ts'
 import { Ja, LevelTag, RestTip } from './common.tsx'
+import { LitScene } from './LitScene.tsx'
 
 const SHOWN_ITEMS = 12
 
@@ -40,6 +43,10 @@ export function SessionResult({ session, options, search }: { session: StudySess
   const { plan, log, upgraded } = session
   const stats = useDashboardStats()
   const progress = useStudyStore((state) => state.progress)
+  const newLamps = upgraded.filter(({ id, from }) => from === 'unseen' && BASE_KANA_IDS.has(id)).map(({ id }) => id)
+  useFinishCue(newLamps.length)
+  const kana = upgraded.flatMap(({ id, to }) => { const item = contentRepo.kanaById.get(id); return item ? [{ item, to }] : [] })
+  const others = upgraded.filter(({ id }) => !contentRepo.kanaById.has(id))
   // 出关重考不重复算进答对率。
   const scored = log.filter((entry, index) => entry.scored && !plan.exercises[index].attempt)
   const correct = scored.filter((entry) => entry.correct).length
@@ -51,30 +58,37 @@ export function SessionResult({ session, options, search }: { session: StudySess
   return (
     <>
       <div className="st-body st-result">
+        {newLamps.length > 0 && <LitScene script={contentRepo.kanaById.get(newLamps[0])?.script ?? 'hiragana'} />}
         <h1>{plan.isComeback ? '热身完成' : plan.step === 'consolidation' ? '巩固完了' : options.mode === 'weakness_drill' ? '补弱做完了' : '这一课学完了'}</h1>
         <p className="st-result-title">{options.mode === 'weakness_drill' ? EXAMS[options.examId].titleZh : plan.titleZh}</p>
         <dl className="st-stats">
-          <div><dt>一次答对</dt><dd>{scored.length > 0 ? <>{correct}<small> / {scored.length}</small></> : '—'}</dd></div>
+          <div className="is-ring" style={{ '--done': `${scored.length > 0 ? (correct / scored.length) * 100 : 0}%` } as CSSProperties}><dt>一次答对</dt><dd>{scored.length > 0 ? <>{correct}<small> / {scored.length}</small></> : '—'}</dd></div>
           <div><dt>{pace.label}</dt><dd>{pace.value}</dd></div>
           <div><dt>隔天还认得</dt><dd>{stats.mastery.next_day + stats.mastery.solid}</dd></div>
         </dl>
         {upgraded.length > 0 && (
           <section>
             <h2 className="st-section-title">今天的收获</h2>
+            {kana.length > 0 && (
+              <ul className="st-harvest">
+                {kana.map(({ item, to }, at) => (
+                  <li key={item.id} style={{ '--n': at } as CSSProperties}>
+                    <Ja serif className={`st-window is-lit is-glow-${to === 'solid' ? 3 : to === 'next_day' ? 2 : 1}`}>{item.char}</Ja><small>{describeItem(item.id).noteZh}</small>
+                  </li>
+                ))}
+              </ul>
+            )}
             <ul className="st-upgraded">
-              {upgraded.slice(0, SHOWN_ITEMS).map(({ id, to }) => {
+              {others.slice(0, SHOWN_ITEMS).map(({ id, to }) => {
                 const item = describeItem(id)
                 return <li key={id}>{item.ja && <Ja serif>{item.ja}</Ja>}<span>{item.noteZh}</span><LevelTag level={to} /></li>
               })}
             </ul>
-            {upgraded.length > SHOWN_ITEMS && <p className="st-fine">还有 {upgraded.length - SHOWN_ITEMS} 项。</p>}
-            {upgraded.some((item) => item.to === 'seen_today') && <p className="st-fine">明天再认得一次，才算「隔天还认得」。</p>}
+            {others.length > SHOWN_ITEMS && <p className="st-fine">还有 {others.length - SHOWN_ITEMS} 项。</p>}
+            {upgraded.some((item) => item.to === 'seen_today') && <p className="st-fine">{kana.length > 0 ? '明天再认得一次，灯会更亮。' : '明天再认得一次，才算「隔天还认得」。'}</p>}
           </section>
         )}
         {parked.length > 0 && <p className="st-parked">还不稳的：<Ja>{parked.map((id) => describeItem(id).ja || describeItem(id).noteZh).join('、')}</Ja>。下次复习最先练，不用专门去补。</p>}
-        {upgraded.some(({ id, from }) => from === 'unseen' && BASE_KANA_IDS.has(id)) && (
-          <Link className="st-offer" to="/study/kana"><span><b>五十音图又亮了几个</b>平假名 {litCount(progress, 'hiragana')} / 46，片假名 {litCount(progress, 'katakana')} / 46</span><ArrowRight size={20} aria-hidden /></Link>
-        )}
         {exam && options.mode !== 'weakness_drill' && (
           <Link className="st-offer" to={exam.url}><span><b>第 {stationNo} 站「{station.titleZh}」的课都学完了</b>{exam.label}</span><ArrowRight size={20} aria-hidden /></Link>
         )}

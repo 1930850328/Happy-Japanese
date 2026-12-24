@@ -47,7 +47,7 @@ export function KanaRomajiInput({ exercise, onAnswer, onNext }: ExerciseProps<Ka
         <div className="st-keypad">
           {exercise.tiles.map((tile) => (
             <button key={tile} type="button" disabled={submitted !== null}
-              className={submitted ? (tile === exercise.romaji ? 'is-answer' : tile === submitted.text ? 'is-picked-wrong' : 'is-dim') : ''}
+              className={submitted ? (tile === exercise.romaji ? (submitted.correct ? 'is-answer is-hit' : 'is-answer') : tile === submitted.text ? 'is-picked-wrong' : 'is-dim') : ''}
               onClick={() => submit(tile)}>
               {tile}
             </button>

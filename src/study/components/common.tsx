@@ -17,7 +17,7 @@ export function SpeakButton({ text, label = '听一下发音' }: { text: string;
   const [silent, setSilent] = useState(false)
   const hint = silent ? '这台设备没有日语语音' : label
   return (
-    <button type="button" className={`st-icon-btn ${silent ? 'is-silent' : ''}`} aria-label={hint} title={hint}
+    <button type="button" data-quiet className={`st-icon-btn ${silent ? 'is-silent' : ''}`} aria-label={hint} title={hint}
       onClick={() => void speakJa(text).then((ok) => setSilent(!ok))}>
       <Volume2 size={20} aria-hidden />
     </button>
