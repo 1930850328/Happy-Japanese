@@ -23,20 +23,20 @@ function markSeen(ids: readonly string[]) {
 }
 
 const START_MS = 520
-/** 一盏一盏亮；一口气亮很多时加快，全程不超过两秒。 */
+/** 一个一个亮；一口气亮很多时加快，全程不超过两秒。 */
 const gapOf = (count: number) => Math.min(210, 1900 / Math.max(1, count))
 const MAX_NOTES = 12
 
 export interface Ignition {
   /** 刚学会、还没看过它亮起来的字。 */
   freshCount: number
-  /** 到这一刻为止亮了几盏，跟着动画往上数。 */
+  /** 到这一刻为止亮了几个，跟着动画往上数。 */
   shown: number
-  /** 这盏灯等多久亮；早就亮着的返回 undefined。 */
+  /** 这个字等多久亮；早就亮着的返回 undefined。 */
   delayOf(id: string): number | undefined
 }
 
-/** 把新学会的灯依次点亮，声音和震动对着拍子。litIds 按表里的顺序传入。 */
+/** 把新学会的字依次点亮，声音和震动对着拍子。litIds 按表里的顺序传入。 */
 export function useIgnition(litIds: readonly string[]): Ignition {
   const [fresh] = useState<readonly string[]>(() => {
     const seen = readSeen()

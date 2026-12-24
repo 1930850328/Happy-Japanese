@@ -1,10 +1,10 @@
-import { ArrowRight, BookOpenText, Check, ChevronRight, Clock3, RotateCcw, Settings, Sparkles, type LucideIcon } from 'lucide-react'
+import { ArrowRight, ChevronRight, Settings } from 'lucide-react'
 import { useMemo, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 
 import type { KanaScript } from '../../generated/content/types.ts'
 import { BaselineOffer, Ja, RestTip } from '../components/common.tsx'
-import { KanaHouse, NightSky } from '../components/KanaHouse.tsx'
+import { KanaSheet } from '../components/KanaSheet.tsx'
 import { StudyShell } from '../components/StudyShell.tsx'
 import { contentRepo as repo, curriculumOf, STATIONS, type DashboardStats, type SessionPlan, type StationStats } from '../engine/index.ts'
 import { useIgnition } from '../hooks/useIgnition.ts'
@@ -16,34 +16,22 @@ import { sessionUrl } from '../ui/sessionParams.ts'
 
 export function StudyHomePage() {
   usePageTitle('学习')
-  return <StudyShell tone="dusk"><Home /></StudyShell>
+  return <StudyShell><Home /></StudyShell>
 }
 
 /** 每题按 8 秒粗估，只用来说「约几分钟」。 */
 const minutesOf = (plan: SessionPlan) => Math.max(1, Math.round((plan.exercises.length * 8) / 60))
 
-const NEW_ITEM: Record<string, { unit: string; short: string }> = {
-  kana: { unit: '个新字', short: '新字' }, skeleton: { unit: '个句子骨架', short: '骨架' }, vocab: { unit: '个词', short: '新词' }, reading: { unit: '篇短文', short: '短文' },
+const NEW_ITEM: Record<string, string> = { kana: '个新字', skeleton: '个句子骨架', vocab: '个词', reading: '篇短文' }
+
+/** 这一节在做什么。画面上只留分钟数，这一句给读屏软件。 */
+function spokenPlan(plan: SessionPlan, { lesson }: NextStep): string {
+  if (plan.step !== 'lesson' || !lesson) return '复习加读句子，不学新的'
+  const hasReview = plan.exercises.some((exercise) => exercise.phase === 'warmup')
+  return `${hasReview ? '先复习，再学' : '学'} ${lesson.itemIds.length} ${NEW_ITEM[lesson.module]}`
 }
 
-interface Step { icon: LucideIcon; label: string }
-
-/** 这一节分几步，画成小图标；读屏软件听到的是一句完整的话。 */
-function flowOf(plan: SessionPlan, { lesson }: NextStep): { steps: Step[]; spoken: string } {
-  const has = (phase: string) => plan.exercises.some((exercise) => exercise.phase === phase)
-  const time = `约 ${minutesOf(plan)} 分钟`
-  const review: Step = { icon: RotateCcw, label: '复习' }
-  const read: Step = { icon: BookOpenText, label: '读一读' }
-  if (plan.step !== 'lesson' || !lesson) return { steps: has('read') ? [review, read] : [review], spoken: `复习加读句子，不学新的 · ${time}` }
-  const { unit, short } = NEW_ITEM[lesson.module]
-  const count = lesson.itemIds.length
-  return {
-    steps: [...(has('warmup') ? [review] : []), { icon: Sparkles, label: `${short} ${count}` }, ...(has('read') ? [read] : [])],
-    spoken: `${has('warmup') ? '先复习，再学' : '学'} ${count} ${unit} · ${time}`,
-  }
-}
-
-/** 首页只回答一件事：今天点亮哪几盏灯。其余都收进大图、「全部课程」和「设置」。 */
+/** 首页只回答一件事：今天点亮哪几个字。其余都收进五十音图、「全部课程」和「设置」。 */
 function Home() {
   const stats = useDashboardStats()
   const progress = useStudyStore((state) => state.progress)
@@ -53,36 +41,29 @@ function Home() {
   const { station, lesson, lessonNo, exam } = next
   const isLesson = plan.step === 'lesson' && lesson !== null
   const newKana = !exam && isLesson && lesson.module === 'kana' ? lesson.itemIds : []
-  // 浊音、拗音不在 46 扇窗里，不说「点亮」。
+  // 浊音、拗音不在 46 个基础字里，不说「点亮」。
   const verb = newKana.every((id) => BASE_KANA_IDS.has(id)) ? '点亮' : '学'
   const title = exam ? '这一站的课都学完了' : newKana.length > 0 ? `今天${verb}这 ${newKana.length} 个` : isLesson ? lesson.titleZh.split('：').at(-1) : lesson || plan.exercises.length > 0 ? plan.titleZh.split('：')[0] : '4 站都考过了'
   const recheck = stats.stations.find((item) => item.recheck === 'due')
   const script = litCount(progress, 'hiragana') === 46 ? 'katakana' : 'hiragana'
-  const flow = !exam && plan.exercises.length > 0 ? flowOf(plan, next) : null
   return (
     <main className="st-page st-hub">
       <header className="st-hub-head">
         <h1>日语只读课</h1>
         <Link to="/study/settings" className="st-icon-btn" aria-label="设置"><Settings size={22} aria-hidden /></Link>
       </header>
-      <Scene key={script} script={script} nextIds={newKana} />
+      <Sheet key={script} script={script} nextIds={newKana} />
       <div className="st-hub-sheet">
         <section className="st-today" aria-label="今天这一课">
-          <div className="st-today-head">
-            <p className="st-today-where">{station.titleZh}{isLesson && !exam && ` · 第 ${lessonNo} 课`}</p>
-            <h2>{title}</h2>
-          </div>
+          <p className="st-today-where">
+            <span>{station.titleZh}{isLesson && !exam && ` · 第 ${lessonNo} 课`}</span>
+            {!exam && plan.exercises.length > 0 && <span><span className="st-sr">{spokenPlan(plan, next)}，约 </span>{minutesOf(plan)} 分钟</span>}
+          </p>
+          <h2>{title}</h2>
           {newKana.length > 0 && (
-            <ul className="st-unlit" lang="ja" aria-label="今天的新字">
-              {newKana.map((id, at) => <li key={id} style={{ '--n': at } as CSSProperties}><Ja serif>{repo.kanaById.get(id)?.char}</Ja></li>)}
+            <ul className="st-new" lang="ja" aria-label="今天的新字">
+              {newKana.map((id) => <li key={id}><Ja serif>{repo.kanaById.get(id)?.char}</Ja></li>)}
             </ul>
-          )}
-          {flow && (
-            <div className="st-flow">
-              <span className="st-sr">{flow.spoken}</span>
-              {flow.steps.map(({ icon: Icon, label }) => <span key={label} aria-hidden><Icon size={17} />{label}</span>)}
-              <span className="is-time" aria-hidden><Clock3 size={15} />{minutesOf(plan)} 分钟</span>
-            </div>
           )}
           {exam ? (
             <>
@@ -109,24 +90,20 @@ function Home() {
   )
 }
 
-/** 夜里的五十音旅馆，点进去看大图。 */
-function Scene({ script, nextIds }: { script: KanaScript; nextIds: readonly string[] }) {
+/** 五十音图占首页最大的一块，点进去看大图。 */
+function Sheet({ script, nextIds }: { script: KanaScript; nextIds: readonly string[] }) {
   const progress = useStudyStore((state) => state.progress)
   const ignition = useIgnition(litIds(progress, script))
   return (
-    <Link className="st-home-map st-scene" to="/study/kana">
-      <NightSky warmth={ignition.shown / 46} />
-      <span className="st-scene-count"><span className="st-sr">五十音图，{script === 'hiragana' ? '平假名' : '片假名'}</span><small>亮了 </small><b key={ignition.shown}>{ignition.shown}</b><small> / 46</small></span>
-      <KanaHouse script={script} ignition={ignition} nextIds={nextIds} />
+    <Link className="st-home-map st-sheet-link" to="/study/kana">
+      <KanaSheet script={script} ignition={ignition} nextIds={nextIds} />
     </Link>
   )
 }
 
-const STOP: Record<StationStats['id'], { glyph: string; label: string }> = {
-  hiragana: { glyph: 'あ', label: '平假名' }, kana_all: { glyph: 'ア', label: '片假名' }, skeleton: { glyph: 'は', label: '句子' }, reading: { glyph: '文', label: '真文' },
-}
+const STOP: Record<StationStats['id'], string> = { hiragana: '平假名', kana_all: '片假名', skeleton: '句子', reading: '真文' }
 
-/** 4 站画成一条线，圆环是这一站学了多少。 */
+/** 4 站就是 4 段细线，填满多少是这一站学了多少。 */
 function Journey({ stats, nowId }: { stats: DashboardStats; nowId: StationStats['id'] }) {
   const done = stats.stations.reduce((sum, item) => sum + item.lessonsDone, 0)
   return (
@@ -135,7 +112,7 @@ function Journey({ stats, nowId }: { stats: DashboardStats; nowId: StationStats[
       <span className="st-stops" aria-hidden>
         {stats.stations.map(({ id, status, lessonsDone, lessonsTotal }) => (
           <span key={id} className={status === 'cleared' ? 'is-cleared' : id === nowId ? 'is-now' : ''} style={{ '--done': `${(lessonsDone / lessonsTotal) * 100}%` } as CSSProperties}>
-            <i lang="ja">{status === 'cleared' ? <Check size={18} strokeWidth={3} /> : STOP[id].glyph}</i><small>{STOP[id].label}</small>
+            <i /><small>{STOP[id]}</small>
           </span>
         ))}
       </span>
