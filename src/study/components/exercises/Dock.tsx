@@ -1,7 +1,8 @@
 import { Check, RotateCcw } from 'lucide-react'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { use, useEffect, useRef, type ReactNode } from 'react'
 
 import { useHotkeys } from '../../hooks/useHotkeys.ts'
+import { WrongNote } from './wrongNote.ts'
 
 /** 刚出现的按钮先不响应，免得连点两下跳过下一屏。 */
 const GUARD_MS = 280
@@ -40,14 +41,16 @@ export function Dock({ children }: { children: ReactNode }) {
 
 /** 答完之后的底栏：结论一句话 + 继续。 */
 export function ResultDock({ correct, title, children, onNext }: { correct: boolean; title?: string; children?: ReactNode; onNext: () => void }) {
+  const note = use(WrongNote)
   return (
     <div className={`st-dock ${correct ? 'is-correct' : 'is-wrong'}`}>
       <div className="st-dock-inner">
         <div className="st-verdict" role="status">
           <span className="st-verdict-icon" aria-hidden>{correct ? <Check size={18} strokeWidth={3} /> : <RotateCcw size={16} strokeWidth={2.6} />}</span>
           <div>
-            <strong>{title ?? (correct ? '对了' : '记一下，过会儿还会遇到')}</strong>
+            <strong>{title ?? (correct ? '对了' : note ? '这个还不稳' : '记一下，过会儿还会遇到')}</strong>
             {children && <p>{children}</p>}
+            {!correct && note && <p>{note}</p>}
           </div>
         </div>
         <DockButton enter onClick={onNext}>继续</DockButton>

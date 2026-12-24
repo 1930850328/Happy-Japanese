@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 import type { KanaFontHuntExercise } from '../../engine/index.ts'
 import { useReactionTimer } from '../../hooks/useReactionTimer.ts'
-import { Ja } from '../common.tsx'
+import { Ja, SpeakButton } from '../common.tsx'
 import { Dock, DockButton, ResultDock } from './Dock.tsx'
 import type { ExerciseProps } from './types.ts'
 
@@ -12,6 +12,7 @@ const ALLOWED_MISSES = 1
 export function KanaFontHunt({ exercise, onAnswer, onNext }: ExerciseProps<KanaFontHuntExercise>) {
   const [tapped, setTapped] = useState<readonly number[]>([])
   const [result, setResult] = useState<boolean | null>(null)
+  const [peeked, setPeeked] = useState(false)
   const elapsed = useReactionTimer()
   const total = exercise.targetIndexes.length
   const found = exercise.targetIndexes.filter((index) => tapped.includes(index)).length
@@ -20,7 +21,7 @@ export function KanaFontHunt({ exercise, onAnswer, onNext }: ExerciseProps<KanaF
     const hits = exercise.targetIndexes.filter((index) => cells.includes(index)).length
     const correct = hits === total && cells.length - hits <= ALLOWED_MISSES
     setResult(correct)
-    onAnswer({ correct, rtMs: elapsed() })
+    onAnswer({ correct, rtMs: elapsed(), hintUsed: peeked })
   }
   const tap = (index: number) => {
     if (result !== null || tapped.includes(index)) return
@@ -33,7 +34,13 @@ export function KanaFontHunt({ exercise, onAnswer, onNext }: ExerciseProps<KanaF
     <>
       <div className="st-body is-centered">
         <p className="st-prompt is-strong">在招牌里{exercise.promptZh}</p>
-        <p className="st-found" role="status">已找到 <b>{found}</b>/{total}{result !== null && <span><Ja>{exercise.targetChar}</Ja> {exercise.romajiLabel}</span>}</p>
+        <div className="st-hunt-aid">
+          <p className="st-found" role="status">已找到 <b>{found}</b>/{total}</p>
+          {exercise.audioText && <SpeakButton text={exercise.audioText} />}
+          {peeked || result !== null
+            ? <p className="st-peek" role="status">就是它<Ja serif>{exercise.targetChar}</Ja></p>
+            : <button type="button" className="st-text-btn" onClick={() => setPeeked(true)}>想不起来？偷看字形</button>}
+        </div>
         <div className="st-hunt">
           {exercise.cells.map((cell) => {
             const isTapped = tapped.includes(cell.index)
@@ -51,7 +58,7 @@ export function KanaFontHunt({ exercise, onAnswer, onNext }: ExerciseProps<KanaF
         <Dock><DockButton tone="plain" onClick={() => finish(tapped)}>找不到更多了，看答案</DockButton></Dock>
       ) : (
         <ResultDock correct={result} title={result ? '全找到了，换了字体也认得' : undefined} onNext={onNext}>
-          {result ? undefined : found === total ? '都找到了，不过点错了几个相似的字。' : '虚线框里的也是它，只是换了字体。'}
+          {result ? (peeked ? '这次偷看过，之后不看再找一次。' : undefined) : found === total ? '都找到了，不过点错了几个相似的字。' : '虚线框里的也是它，只是换了字体。'}
         </ResultDock>
       )}
     </>

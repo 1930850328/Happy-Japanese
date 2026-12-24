@@ -4,12 +4,12 @@ import { useDeferredValue, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
 import type { ConfusableScript, KanaItem, KanaScript, SkeletonPoint, VocabCategory } from '../../generated/content/types.ts'
-import { Ja, LevelTag, Segmented, SpeakButton } from '../components/common.tsx'
+import { Ja, LevelTag, MasteryCounts, Segmented, SpeakButton } from '../components/common.tsx'
 import { StudyShell } from '../components/StudyShell.tsx'
-import { contentRepo as repo, PRACTICE_SENTENCES, levelOf, romajiLabel } from '../engine/index.ts'
+import { contentRepo as repo, PRACTICE_SENTENCES, levelOf, romajiLabel, vocabTierOf, type VocabTier } from '../engine/index.ts'
 import { usePageTitle } from '../hooks/usePageTitle.ts'
-import { useStudyStore } from '../hooks/useStudyStore.ts'
-import { CATEGORIES, CATEGORY_LABEL, GENRE_LABEL } from '../ui/labels.ts'
+import { useDashboardStats, useStudyStore } from '../hooks/useStudyStore.ts'
+import { CATEGORIES, CATEGORY_LABEL, GENRE_LABEL, TIER_LABEL, TIERS } from '../ui/labels.ts'
 import { foldText, matches } from '../ui/searchText.ts'
 
 const SECTIONS = ['kana', 'confusable', 'skeleton', 'vocab'] as const
@@ -220,20 +220,40 @@ function SkeletonSection({ query }: { query: string }) {
 // ---------------------------------------------------------------- 词表与素材
 
 const PAGE_SIZE = 60
-const CATEGORY_FILTERS: { value: VocabCategory | ''; label: string }[] = [
-  { value: '', label: '全部' }, ...CATEGORIES.map((value) => ({ value, label: CATEGORY_LABEL[value].titleZh })),
-]
+const TIER_FILTERS = TIERS.map((value) => ({ value, label: TIER_LABEL[value].titleZh, note: `${repo.vocabByTier.get(value)?.length ?? 0} 词` }))
+
+/** 这一层里实际有的词类；只有一类时不用再筛。 */
+function categoryFilters(tier: VocabTier): { value: VocabCategory | ''; label: string }[] {
+  const present = CATEGORIES.filter((category) => repo.vocabByTier.get(tier)?.some((item) => item.category === category))
+  return present.length < 2 ? [] : [{ value: '', label: '全部' }, ...present.map((value) => ({ value, label: CATEGORY_LABEL[value].titleZh }))]
+}
 
 function VocabSection({ query }: { query: string }) {
+  const [tier, setTier] = useState<VocabTier>('core')
   const [category, setCategory] = useState<VocabCategory | ''>('')
-  const items = repo.vocab.items.filter(
-    (item) => (category === '' || item.category === category) && matches(query, [item.surface, item.reading_kana, item.romaji, item.meaning_zh, item.clue_zh]),
+  const { vocabTiers } = useDashboardStats()
+  // 有搜索词时跨三层一起找：查词的人不知道它在哪一层。
+  const isSearching = query !== ''
+  const items = (isSearching ? repo.vocab.items : (repo.vocabByTier.get(tier) ?? [])).filter(
+    (item) => (isSearching || category === '' || item.category === category) && matches(query, [item.surface, item.reading_kana, item.romaji, item.meaning_zh, item.clue_zh]),
   )
+  const filters = categoryFilters(tier)
   return (
     <>
-      <Segmented variant="pills" label="词的类型" items={CATEGORY_FILTERS} value={category} onChange={setCategory} />
-      <p className="st-map-note" role="status">{items.length.toLocaleString()} 词</p>
-      {items.length === 0 ? <Empty /> : <VocabList key={`${category}:${query}`} items={items} />}
+      {!isSearching && (
+        <>
+          <div className="st-tier" role="group" aria-label="词表分层">
+            {TIER_FILTERS.map((item) => (
+              <button key={item.value} type="button" aria-pressed={item.value === tier} onClick={() => { setTier(item.value); setCategory('') }}><b>{item.label}</b><small>{item.note}</small></button>
+            ))}
+          </div>
+          <p className="st-tier-note">{TIER_LABEL[tier].noteZh}。</p>
+          <MasteryCounts counts={vocabTiers[tier]} />
+          {filters.length > 0 && <Segmented variant="pills" label="词的类型" items={filters} value={category} onChange={setCategory} />}
+        </>
+      )}
+      <p className="st-map-note" role="status">{items.length.toLocaleString()} 词{isSearching && '，三层一起找的'}</p>
+      {items.length === 0 ? <Empty /> : <VocabList key={`${tier}:${category}:${query}`} items={items} showTier={isSearching} />}
       <h2 className="st-section-title">想读更多：{repo.reading.sources.length} 个可以合法使用的日文素材</h2>
       <ul className="st-lib-list">
         {repo.reading.sources.map((source) => (
@@ -248,7 +268,7 @@ function VocabSection({ query }: { query: string }) {
   )
 }
 
-function VocabList({ items }: { items: typeof repo.vocab.items }) {
+function VocabList({ items, showTier }: { items: typeof repo.vocab.items; showTier: boolean }) {
   const [shown, setShown] = useState(PAGE_SIZE)
   return (
     <>
@@ -258,6 +278,7 @@ function VocabList({ items }: { items: typeof repo.vocab.items }) {
             <div className="st-word-main">
               <p><Ja serif className="st-word-surface">{item.surface}</Ja><span>{item.reading_kana !== item.surface && <Ja>{item.reading_kana} · </Ja>}{item.romaji}</span></p>
               <p><b>{item.meaning_zh}</b>{item.clue_zh && <span className={item.category === 'kanji_false_friend' ? 'is-amber' : ''}>{item.clue_zh}</span>}</p>
+              {showTier && <p className="st-word-tier">{TIER_LABEL[vocabTierOf(item)].titleZh}</p>}
               <p className="st-lib-example"><Ja serif>{item.example_ja}</Ja><span>{item.example_zh}</span></p>
             </div>
             <div className="st-word-side"><SpeakButton text={item.surface} /><ItemLevel id={item.id} /></div>

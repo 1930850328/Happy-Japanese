@@ -191,8 +191,8 @@ export function buildExam(examId: ExamId, repo: ContentRepo, registry: Generator
 
 // ---------------------------------------------------------------- 学前学后对比
 
-/** 汉字直觉必然看反的 3 句，学之前和学之后各答一次。 */
-export const BASELINE_SENTENCE_IDS = ['sk_002_2', 'sk_021_2', 'sk_042_2']
+/** 汉字直觉必然看反的 3 句，学之前和学之后各答一次。首页示范过的那句（sk_021_2）不能进来，否则「学之前」就不算数了。 */
+export const BASELINE_SENTENCE_IDS = ['sk_002_2', 'sk_052_2', 'sk_042_2']
 
 export function buildBaselineExercises(repo: ContentRepo, registry: GeneratorRegistry, rng: Rng): Exercise[] {
   const ctx: ExamContext = { repo, registry, rng, seenKana: allCoreKana(repo) }

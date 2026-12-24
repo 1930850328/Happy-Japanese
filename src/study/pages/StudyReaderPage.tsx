@@ -9,7 +9,7 @@ import { useEvidence } from '../components/exercises/useEvidence.ts'
 import { LinePanel } from '../components/reading/HelpPanels.tsx'
 import { PassageView } from '../components/reading/PassageView.tsx'
 import { StudyShell } from '../components/StudyShell.tsx'
-import { contentRepo as repo, type UserProgressState } from '../engine/index.ts'
+import { contentRepo as repo, EXAM_RESERVED_PASSAGE_IDS, type UserProgressState } from '../engine/index.ts'
 import { usePageTitle } from '../hooks/usePageTitle.ts'
 import { useReactionTimer } from '../hooks/useReactionTimer.ts'
 import { useStudyStore } from '../hooks/useStudyStore.ts'
@@ -68,6 +68,7 @@ function PassageListHead() {
     <header className="st-top is-simple">
       <h1>真文</h1>
       <p>{repo.regularPassages.length} 篇分级短文，{done > 0 ? `已独立读懂 ${done} 篇` : '挑一篇直接读，卡住了再求助'}</p>
+      <p className="st-fine">另有 {EXAM_RESERVED_PASSAGE_IDS.length} 篇真文留作毕业裸考，平时不剧透。</p>
     </header>
   )
 }
@@ -85,7 +86,7 @@ function PassageRow({ passage, to }: { passage: ReadingPassage; to: string }) {
         <Ja as="p">{passage.ja.replaceAll('／', ' ')}</Ja>
         {(passage.restored_ja || passage.modifier_fold_target.length > 0) && (
           <span className="st-passage-tags">
-            {passage.restored_ja && <span>可还原口语</span>}
+            {passage.restored_ja && <span>有口语还原</span>}
             {passage.modifier_fold_target.length > 0 && <span>可折叠长修饰</span>}
           </span>
         )}
@@ -102,7 +103,7 @@ function PassageReader({ reader, backUrl, nextUrl }: { reader: ReaderPassage; ba
   /** 看过就算借助了提示，收起来也算。 */
   const [helped, setHelped] = useState(false)
   useEffect(() => window.scrollTo(0, 0), [])
-  const hasRestored = guided.hints[1].available
+  const { hasRestored } = guided
   return (
     <main className="st-page st-reader">
       <header className="st-reader-bar">
@@ -115,14 +116,14 @@ function PassageReader({ reader, backUrl, nextUrl }: { reader: ReaderPassage; ba
       <div className="st-help-bar" role="group" aria-label="卡住了再点">
         {hasRestored && (
           <button type="button" aria-expanded={showRestored} onClick={() => { setShowRestored(!showRestored); setHelped(true) }}>
-            <small>1</small>{showRestored ? '收起还原层' : '展开还原层'}
+            <small>1</small>{showRestored ? '收起口语还原' : '口语还原'}
           </button>
         )}
         <button type="button" aria-expanded={showZh} onClick={() => { setShowZh(!showZh); setHelped(true) }}>
-          {hasRestored && <small>2</small>}{showZh ? '收起中文译文' : '查看中文译文'}
+          {hasRestored && <small>2</small>}{showZh ? '收起中文译文' : '中文译文'}
         </button>
       </div>
-      {showRestored && <LinePanel ja title="口语补全成标准日文" lines={guided.lines.map((line) => line.restoredJa)} />}
+      {hasRestored && showRestored && <LinePanel ja title="口语补全成标准日文" lines={guided.lines.map((line) => line.restoredJa)} />}
       {showZh && <LinePanel title="中文译文" lines={guided.lines.map((line) => line.zh)} />}
       <ReaderCheck reader={reader} helped={helped} />
       <footer className="st-reader-foot">

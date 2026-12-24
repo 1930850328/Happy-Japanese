@@ -12,18 +12,19 @@ export function KanaChoice({ exercise, onAnswer, onNext }: ExerciseProps<KanaCho
   const elapsed = useReactionTimer()
   const item = contentRepo.kanaByChar.get(exercise.char)
   const correct = picked === exercise.answerId
+  const isExam = exercise.phase === 'exam'
   return (
     <>
       <div className="st-body is-centered">
         <p className="st-prompt">{exercise.promptZh}</p>
         <div className="st-big-kana">
-          <Ja serif>{exercise.char}</Ja>
-          {picked !== null && <SpeakButton text={exercise.char} />}
+          {exercise.font ? <Ja className={`st-sign is-${exercise.font}`}><span>{exercise.char}</span></Ja> : <Ja serif>{exercise.char}</Ja>}
+          {picked !== null && !isExam && <SpeakButton text={exercise.char} />}
         </div>
-        <ChoiceGrid options={exercise.options} answerId={exercise.answerId} picked={picked}
+        <ChoiceGrid silent={isExam} options={exercise.options} answerId={exercise.answerId} picked={picked}
           onPick={(id) => { setPicked(id); onAnswer({ correct: id === exercise.answerId, rtMs: elapsed() }) }} />
       </div>
-      {picked !== null && <ResultDock correct={correct} onNext={onNext}>{correct ? undefined : item?.mnemonic_zh}</ResultDock>}
+      {picked !== null && !isExam && <ResultDock correct={correct} onNext={onNext}>{correct ? undefined : item?.mnemonic_zh}</ResultDock>}
     </>
   )
 }

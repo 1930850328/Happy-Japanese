@@ -1,5 +1,5 @@
 import type { ReadingGenre, ReadingLevel, VocabCategory } from '../../generated/content/types.ts'
-import { contentRepo, romajiLabel, type ExerciseKind, type MasteryLevel } from '../engine/index.ts'
+import { contentRepo, romajiLabel, type ExerciseKind, type MasteryLevel, type StationStats, type VocabTier } from '../engine/index.ts'
 
 export const LEVEL_LABEL: Record<MasteryLevel, string> = { unseen: '没学过', seen_today: '今天认过', next_day: '隔天还认得', solid: '稳了' }
 
@@ -23,6 +23,21 @@ export const CATEGORY_LABEL: Record<VocabCategory, { titleZh: string; noteZh: st
 }
 export const CATEGORIES = Object.keys(CATEGORY_LABEL) as VocabCategory[]
 
+export const TIER_LABEL: Record<VocabTier, { titleZh: string; noteZh: string; sample: string }> = {
+  core: { titleZh: '必学核心', noteZh: '到处都会遇到，课里会一个个带你学', sample: 'それ' },
+  katakana_skill: { titleZh: '外来语拼读', noteZh: '不用背，练的是拼出来猜意思；猜错过的才会再考你', sample: 'テレビ' },
+  on_demand: { titleZh: '按需拓展', noteZh: '不催你学，读到了再来查', sample: '新聞' },
+}
+export const TIERS = Object.keys(TIER_LABEL) as VocabTier[]
+
+/** 每一站学完能做到什么。 */
+export const STATION_GOAL: Record<StationStats['id'], string> = {
+  hiragana: '看到平假名就能念出来，换了字体也认得',
+  kana_all: '菜单、招牌上的外来语，拼一下就能猜出意思',
+  skeleton: '看清谁做的、做没做、是不是，不再被汉字骗',
+  reading: '短内容直接看懂，长内容查少量词能读',
+}
+
 /** 假名组可以单独练的题型。 */
 export const KANA_DRILLS: { kind: ExerciseKind; labelZh: string }[] = [
   { kind: 'kana_choice', labelZh: '看假名选读音' },
@@ -32,8 +47,6 @@ export const KANA_DRILLS: { kind: ExerciseKind; labelZh: string }[] = [
   { kind: 'kana_romaji_input', labelZh: '看假名填罗马音' },
   { kind: 'kana_word_sprint', labelZh: '连词速答' },
 ]
-
-export const presetShortName = (nameZh: string) => nameZh.replace(/（[^）]*）/, '')
 
 /** 学习项 id → 结算页上给人看的名字。 */
 export function describeItem(id: string): { ja: string; noteZh: string } {

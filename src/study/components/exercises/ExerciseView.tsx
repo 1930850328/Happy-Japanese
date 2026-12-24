@@ -1,5 +1,6 @@
 import type { Exercise } from '../../engine/index.ts'
 import type { AnswerInput } from '../../hooks/useStudyStore.ts'
+import { wrongNote } from '../../ui/phase.ts'
 import { KanaChoice } from './KanaChoice.tsx'
 import { KanaConfusableDuel } from './KanaConfusableDuel.tsx'
 import { KanaFontHunt } from './KanaFontHunt.tsx'
@@ -15,9 +16,28 @@ import { SkeletonTrapJudge } from './SkeletonTrapJudge.tsx'
 import { VocabFalseFriendTrap } from './VocabFalseFriendTrap.tsx'
 import { VocabHiraganaRecall } from './VocabHiraganaRecall.tsx'
 import { VocabKatakanaDecode } from './VocabKatakanaDecode.tsx'
+import { WrongNote } from './wrongNote.ts'
+
+interface ViewProps {
+  exercise: Exercise
+  onAnswer: (answer: AnswerInput) => void
+  onNext: () => void
+}
+
+/** 看得清自己选了什么，又不打断节奏。 */
+const EXAM_PAUSE_MS = 240
+
+/** 考试答完不揭晓，自动进下一题；平时由各题型自己给出讲解和「继续」。 */
+export function ExerciseView({ exercise, onAnswer, onNext }: ViewProps) {
+  const answer = exercise.phase !== 'exam' ? onAnswer : (input: AnswerInput) => {
+    onAnswer(input)
+    window.setTimeout(onNext, EXAM_PAUSE_MS)
+  }
+  return <WrongNote value={wrongNote(exercise)}><KindView exercise={exercise} onAnswer={answer} onNext={onNext} /></WrongNote>
+}
 
 /** 题型 → 组件。引擎新增题型而这里没接上时，类型检查会直接报错。 */
-export function ExerciseView({ exercise, ...rest }: { exercise: Exercise; onAnswer: (answer: AnswerInput) => void; onNext: () => void }) {
+function KindView({ exercise, ...rest }: ViewProps) {
   switch (exercise.kind) {
     case 'kana_intro': return <KanaIntro exercise={exercise} {...rest} />
     case 'kana_choice': return <KanaChoice exercise={exercise} {...rest} />
