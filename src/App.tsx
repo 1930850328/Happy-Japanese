@@ -10,6 +10,9 @@ const LandingPage = lazy(async () => ({ default: (await import('./pages/LandingP
 const OpusLandingPage = lazy(async () => ({ default: (await import('./pages/OpusLandingPage')).OpusLandingPage }))
 const ReadCoursePage = lazy(async () => ({ default: (await import('./pages/ReadCoursePage')).ReadCoursePage }))
 const StudyHomePage = lazy(async () => ({ default: (await import('./study/pages/StudyHomePage')).StudyHomePage }))
+const StudyCoursesPage = lazy(async () => ({ default: (await import('./study/pages/StudyCoursesPage')).StudyCoursesPage }))
+const StudyKanaPage = lazy(async () => ({ default: (await import('./study/pages/StudyKanaPage')).StudyKanaPage }))
+const StudySettingsPage = lazy(async () => ({ default: (await import('./study/pages/StudySettingsPage')).StudySettingsPage }))
 const StudySessionPage = lazy(async () => ({ default: (await import('./study/pages/StudySessionPage')).StudySessionPage }))
 const StudyReaderPage = lazy(async () => ({ default: (await import('./study/pages/StudyReaderPage')).StudyReaderPage }))
 const StudyLibraryPage = lazy(async () => ({ default: (await import('./study/pages/StudyLibraryPage')).StudyLibraryPage }))
@@ -38,6 +41,9 @@ function App() {
         <Route path="/read/:lesson" element={<Suspense fallback={null}><ReadCoursePage /></Suspense>} />
         {/* 日语只读课 · 新版：独立全屏，样式和内容都在懒加载分包里 */}
         <Route path="/study" element={<StudyLoader><StudyHomePage /></StudyLoader>} />
+        <Route path="/study/courses" element={<StudyLoader><StudyCoursesPage /></StudyLoader>} />
+        <Route path="/study/kana" element={<StudyLoader><StudyKanaPage /></StudyLoader>} />
+        <Route path="/study/settings" element={<StudyLoader><StudySettingsPage /></StudyLoader>} />
         <Route path="/study/session" element={<StudyLoader><StudySessionPage /></StudyLoader>} />
         <Route path="/study/reader" element={<StudyLoader><StudyReaderPage /></StudyLoader>} />
         <Route path="/study/library" element={<StudyLoader><StudyLibraryPage /></StudyLoader>} />

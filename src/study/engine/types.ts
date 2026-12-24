@@ -14,11 +14,11 @@ import type { Rng } from './rng.ts'
 export type StudyModule = 'kana' | 'skeleton' | 'vocab' | 'reading'
 /**
  * unseen：没答对过；seen_today：今天认过；next_day：隔天还认得（≥2 个自然日无提示答对）；
- * solid：稳了（≥3 个自然日且无提示通过硬证据题，或阶段考试加 14 天后的复查都通过）。
+ * solid：稳了（≥3 个自然日、头尾至少隔两周、且无提示通过硬证据题，或阶段考试加 14 天后的复查都通过）。
  */
 export type MasteryLevel = 'unseen' | 'seen_today' | 'next_day' | 'solid'
 /** 课内处于哪一步，界面据此显示。 */
-export type ExercisePhase = 'warmup' | 'learn' | 'drill' | 'checkout' | 'exam'
+export type ExercisePhase = 'warmup' | 'learn' | 'drill' | 'checkout' | 'read' | 'exam'
 export type ExamId = 'exam_hiragana' | 'exam_kana_all' | 'exam_skeleton' | 'exam_reading'
 export type ExamPart = 'font' | 'confusable' | 'word' | 'decode' | 'two_step' | 'colloquial' | 'passage'
 /** core：必学；katakana_skill：练拼读猜意，答错才复习；on_demand：按需查阅，不主动推。 */
@@ -80,10 +80,10 @@ export interface UserProgressState {
   todayDate: string
   /** todayDate 这天完成了几课。 */
   todaySessionsCount: number
-  /** todayDate 之前最近一个学习日。 */
-  previousDay: { date: string; count: number } | null
   lastSessionAt: number | null
-  /** 出关检验始终没过的项，下次热身最先出现。 */
+  /** 上次巩固课之后，学了几节新课；满 5 节就插一次巩固课。 */
+  newLessonsSinceReview: number
+  /** 出关检验始终没过的项，下次复习最先出现。 */
   priorityWarmupIds: string[]
   exams: Partial<Record<ExamId, ExamRecord>>
   /** 同样 3 句话，学之前和学之后各答一次。 */
@@ -236,6 +236,29 @@ export interface KanaRomajiInputExercise extends ExerciseBase {
   /** 12 个可点的罗马音，手机上不用切键盘。 */
   tiles: string[]
   targetRtMs: number
+}
+
+/** 整词认读：一个词顺带考里面的每个假名。 */
+export interface KanaWordReadExercise extends ExerciseBase {
+  module: 'kana'
+  kind: 'kana_word_read'
+  wordId: string
+  surface: string
+  romaji: string
+  meaningZh: string
+  options: ChoiceOption[]
+  answerId: string
+  /** 每个错误选项只读错一个假名：选了它，就知道没认出的是哪个。 */
+  wrongItemIds: Record<string, string[]>
+}
+
+/** 课末小读：全部由学过的假名（加认识的汉字）组成的词和句子，不计分。 */
+export interface KanaMiniReadExercise extends ExerciseBase {
+  module: 'kana'
+  kind: 'kana_mini_read'
+  lines: { id: string; ja: string; zh: string }[]
+  /** 今天刚学的字，在句子里标出来；巩固课为空。 */
+  newChars: string[]
 }
 
 export interface KanaWordSprintExercise extends ExerciseBase {
@@ -395,6 +418,8 @@ export type Exercise =
   | KanaWordFillExercise
   | KanaRomajiInputExercise
   | KanaWordSprintExercise
+  | KanaWordReadExercise
+  | KanaMiniReadExercise
   | SkeletonContrastExercise
   | SkeletonEvidenceExercise
   | SkeletonTrapJudgeExercise
@@ -433,6 +458,10 @@ export interface GeneratorContext {
   used: ReadonlySet<string>
   /** 指定素材（易混组、单词、例句的 id），全景体验用。 */
   pin?: string
+  /** 优先带上这些假名：整词认读用它一次多考几个，课末小读用它挑今天学的字。 */
+  prefer?: ReadonlySet<string>
+  /** 尽量别带这些假名：刚考过，或这节课已经出现够多次。 */
+  avoid?: ReadonlySet<string>
   /** 骨架例句范围：每个点的第 3 句（holdout）留给考试和隔 7 天的复测。默认 practice。 */
   sentenceScope?: 'practice' | 'holdout'
 }
@@ -464,12 +493,17 @@ export interface CourseDesignPreset {
   stageOverrides: Record<string, { minStage: LadderStage; maxStage: LadderStage }>
   /** 自由练习（单一题型、词表批次、阅读分级）的题量，8..12。课程本身的步数由四步结构决定。 */
   sessionSize: number
-  /** 热身题数上限：平时；昨天连学多课之后；同一天接着学。 */
-  warmup: { max: number; maxAfterHeavyDay: number; sameDay: number }
+  /**
+   * 复习题数上限。lesson：新课前最多先复习几题，到期的超过这个数，当天就只巩固；
+   * consolidation：巩固课最多几题；picked：自己挑的内容前面带几题。
+   */
+  review: { lesson: number; consolidation: number; picked: number }
   /** 一课里多少比例的内容当课答对过，就开放下一课。 */
   unlockNextGroupRatio: number
   /** 间隔复习天数。 */
   intervalDays: number[]
+  /** 短文不是要背的东西：读懂后只回头看这几次，稳了就不再排。 */
+  readingIntervalDays: number[]
   /** 答错后多久再出现。 */
   retryAfterMinutes: number
 }
@@ -508,6 +542,8 @@ export interface SessionPlan {
   easterEgg: RealJapaneseEgg | null
   /** 断学超过 7 天后的回归热身。 */
   isComeback: boolean
+  /** 推荐路线上的这一节是新课还是巩固课；其余情况为 null。 */
+  step: 'lesson' | 'consolidation' | null
   /** 今天已学 ≥2 课时的一句提醒，只是建议，不拦人。 */
   gentleRestTipZh: string | null
 }

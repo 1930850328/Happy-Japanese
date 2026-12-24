@@ -6,7 +6,7 @@ import { expect, test, type Page } from '@playwright/test'
 interface Snapshot { index: number; log: { correct: boolean }[]; plan: { exercises: Record<string, any>[]; easterEgg: unknown } } // eslint-disable-line @typescript-eslint/no-explicit-any
 
 const PROGRESS_KEY = 'happy-japanese.study.progress.v1'
-const SESSION_KEY = 'happy-japanese.study.session.v3'
+const SESSION_KEY = 'happy-japanese.study.session.v4'
 
 const snapshot = async (page: Page): Promise<Snapshot> => JSON.parse((await page.evaluate((key) => sessionStorage.getItem(key), SESSION_KEY))!)
 const primary = (page: Page) => page.locator('.st-dock .st-btn.is-primary')
@@ -41,6 +41,23 @@ async function checkLayout(page: Page, where: string) {
     return [...new Set(issues)]
   })
   expect(problems, where).toEqual([])
+}
+
+/** 首页不用滚动：所有内容都在底部导航上方。 */
+async function checkOneScreen(page: Page) {
+  const last = await page.locator('main > :last-child').boundingBox()
+  const nav = await page.locator('.st-nav').boundingBox()
+  expect(last!.y + last!.height).toBeLessThanOrEqual(nav!.y)
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0)
+}
+
+/** 人生第一课开头有一句「先猜」，猜完才进入正课。 */
+async function passIntro(page: Page) {
+  await expect(page.locator('.st-stage')).toBeVisible()
+  if ((await page.locator('.st-trial').count()) === 0) return
+  await page.locator('.st-trial-options button').first().click()
+  await page.waitForTimeout(300)
+  await primary(page).click()
 }
 
 async function pickOption(page: Page, exercise: Snapshot['plan']['exercises'][number], right: boolean) {
@@ -107,6 +124,12 @@ async function solve(page: Page, right: boolean, label: string): Promise<string>
   switch (kind) {
     case 'kana_intro': case 'skeleton_contrast':
       break
+    case 'kana_mini_read':
+      await expect(primary(page)).toBeDisabled()
+      for (const line of await page.locator('.st-mini li > button:first-child').all()) await line.click()
+      await checkLayout(page, `${kind} 全部点开`)
+      await shot(page, `${label}-${kind}-2`)
+      break
     case 'reading_guided':
       if (!right) {
         for (const button of await page.locator('.st-hints button').all()) await button.click()
@@ -162,9 +185,10 @@ const primaryOrPlain = async (page: Page) => { await page.waitForTimeout(300); a
 async function runSession(page: Page, url: string, right: boolean, label = url.replace(/\W+/g, '-')) {
   await page.goto(url)
   await expect(page.locator('.st-stage')).toBeVisible()
+  await passIntro(page)
   const { plan } = await snapshot(page)
   const kinds: string[] = []
-  // 出关检验答错会插回队尾，题数以最新的快照为准。
+  // 出关检验答错会再排一次，题数以最新的快照为准。
   for (let at = 0; at < (await snapshot(page)).plan.exercises.length; at += 1) kinds.push(await solve(page, right, label))
   if (plan.easterEgg) {
     await expect(page.locator('.st-egg')).toBeVisible()
@@ -231,37 +255,104 @@ test.describe('日语只读课 · 新版 /study', () => {
     }
   })
 
-  test('第一次来：先猜一句建立信任，只有一个主按钮，直达第 1 课', async ({ page }) => {
+  test('第一次来：首页一屏装下，只有一个主按钮；没有说明书和零散入口', async ({ page }) => {
     await page.goto('/study')
-    await expect(page.locator('.st-trial')).toBeVisible()
-    await checkLayout(page, '新人首屏')
+    await expect(page.getByRole('link', { name: '开始第 1 课' })).toBeVisible()
+    await checkLayout(page, '新人首页')
+    await checkOneScreen(page)
     await shot(page, 'first')
-    await expect(page.locator('.st-btn.is-primary')).toHaveCount(1)
-    // 不用滚动就能看到题目和主按钮，且不被底部导航挡住。
+    await expect(page.locator('.st-today')).toContainText('学 5 个新字')
+    await expect(page.locator('.st-trial, .st-station, .st-unit, .st-offer, .st-facts')).toHaveCount(0)
+    await expect(page.locator('main')).not.toContainText(/覆盖率|\d%/)
+    // 小屏手机也不用滚动。
+    await page.setViewportSize({ width: 360, height: 640 })
     const [go, nav] = [await page.locator('.st-btn.is-primary').boundingBox(), await page.locator('.st-nav').boundingBox()]
     expect(go!.y + go!.height).toBeLessThan(nav!.y)
-    // 技术开关、目录、覆盖率都不在眼前。
-    await expect(page.getByRole('button', { name: /标准阶梯|速刷检验版/ })).toHaveCount(0)
-    await expect(page.locator('.st-unit')).toHaveCount(0)
-    await expect(page.locator('main')).not.toContainText(/覆盖率|\d%/)
+    await checkLayout(page, '新人首页 360')
+  })
+
+  test('第 1 课开头：先猜「爸爸喝酒」，再说清今天学哪 5 个、能读懂什么', async ({ page }) => {
+    await page.goto('/study')
+    await page.getByRole('link', { name: '开始第 1 课' }).click()
+    await expect(page.locator('.st-bar-kind')).toHaveText('先猜一句')
+    await checkLayout(page, '第 1 课开头')
+    await shot(page, 'l1-intro')
+    await expect(page.locator('.st-dock')).toHaveCount(0)
     await page.locator('.st-trial').getByRole('button', { name: '爸爸喝酒。' }).click()
     await expect(page.locator('.st-trial-answer')).toContainText('其实是：爸爸不喝酒。')
     await expect(page.locator('.st-trial-ja mark')).toHaveText('ない')
-    await checkLayout(page, '新人首屏 揭晓')
-    await shot(page, 'first-answer')
-    if (process.env.STUDY_SHOTS) await page.screenshot({ path: `${process.env.STUDY_SHOTS}/first-full.png`, fullPage: true })
-    await expect(page.locator('.st-facts')).toContainText('不考听、说、写')
-    await expect(page.locator('.st-facts')).toContainText('没有每日上限')
-    await expect(page.locator('.st-station')).toHaveCount(4)
-    await expect(page.locator('.st-station.is-open')).toHaveCount(0)
-    await page.getByRole('link', { name: '从第 1 课开始' }).click()
+    await expect(page.locator('.st-promise')).toContainText('先学这 5 个，今天就能读懂 ない、する')
+    await checkLayout(page, '第 1 课开头 揭晓')
+    await shot(page, 'l1-intro-answer')
+    await page.waitForTimeout(300)
+    await page.getByRole('button', { name: '开始学这 5 个' }).click()
     await expect(page.locator('.st-bar-kind')).toHaveText('学新')
-    await expect(page.locator('.st-bar-count')).toHaveText('1/22')
+    await expect(page.locator('.st-intro-char')).toBeVisible()
+    // 答过题再刷新，不会又回到开头；退出重进也不耽误。
+    await solve(page, true, 'l1')
+    await page.reload()
+    await expect(page.locator('.st-trial')).toHaveCount(0)
+  })
+
+  test('五十音图：顺序完整，学一个亮一个，没学的说明在第几课', async ({ page }) => {
+    const item = { module: 'kana', level: 'seen_today', distinctDays: ['2026-12-01'], seenCount: 2, correctCount: 2, streak: 2, lastSeenAt: Date.now() }
+    await seed(page, { items: { h_i: { id: 'h_i', ...item }, h_na: { id: 'h_na', ...item } } })
+    await expect(page.locator('.st-home-map')).toContainText('亮了 2 / 46')
+    await expect(page.locator('.st-map .is-lit')).toHaveText(['い', 'な'])
+    await page.locator('.st-home-map').click()
+    await expect(page.getByRole('heading', { name: '五十音图' })).toBeVisible()
+    const base = page.getByRole('group', { name: '46 个基础字' })
+    await expect(base.locator('button')).toHaveCount(46)
+    expect((await base.locator('button .st-ja-serif').allTextContents()).join('')).toBe('あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん')
+    await expect(base.locator('.is-lit')).toHaveCount(2)
+    await checkLayout(page, '五十音图')
+    await shot(page, 'kana-chart')
+    if (process.env.STUDY_SHOTS) await page.screenshot({ path: `${process.env.STUDY_SHOTS}/kana-chart-full.png`, fullPage: true })
+    await page.getByRole('button', { name: /^ぬ/ }).click()
+    await expect(page.getByRole('dialog')).toContainText(/还没学到：平假名第 \d+ 课会教/)
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: /片假名/ }).click()
+    expect((await base.locator('button .st-ja-serif').allTextContents()).join('')).toBe('アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン')
+    await expect(page.locator('.st-chart-tile.is-lit')).toHaveCount(0)
+    await checkLayout(page, '片假名图')
+    // 考试跳过平假名的人，平假名整张亮。
+    await seed(page, { exams: { exam_hiragana: { passed: true, passedAt: Date.now(), bestScore: 95, lastScore: 95, attempts: 1, lastAttemptAt: Date.now(), weakItemIds: [] } } })
+    await page.goto('/study/kana')
+    await page.getByRole('button', { name: /平假名/ }).click()
+    await expect(page.getByRole('group', { name: '46 个基础字' }).locator('.is-lit')).toHaveCount(46)
+  })
+
+  test('第二天：先复习再学新；积压太多时当天只巩固', async ({ page }) => {
+    test.setTimeout(75_000)
+    const yesterday = Date.now() - 86_400_000
+    const met = (id: string, module = 'kana') => [id, { id, module, level: 'seen_today', distinctDays: ['2026-12-01'], seenCount: 3, correctCount: 3, streak: 3, lastSeenAt: yesterday, nextDueAt: Date.now() - 1000, hardEvidencePassed: true }]
+    await seed(page, { lastSessionAt: yesterday, items: Object.fromEntries(['h_i', 'h_na', 'h_ru', 'h_su', 'h_shi'].map((id) => met(id))) })
+    await expect(page.locator('.st-today')).toContainText('先复习，再学')
+    await checkOneScreen(page)
+    await shot(page, 'home-day2')
+    await page.locator('.st-today .st-btn.is-primary').click()
+    await expect(page.locator('.st-bar-kind')).toHaveText('复习')
+    await expect(page.locator('.st-phase-note')).toHaveText('先把快忘的捡回来')
+    const { plan } = await snapshot(page)
+    expect(plan.exercises[0].kind).toBe('kana_word_read')
+    // 一题考了几个字；答错只怪读错的那一个。
+    await solve(page, false, 'day2')
+    const items = (await saved(page)).items
+    expect(plan.exercises[0].itemIds.filter((id: string) => items[id].streak === 0)).toHaveLength(1)
+
+    await seed(page, { lastSessionAt: yesterday, items: Object.fromEntries(Array.from({ length: 40 }, (_, at) => met(`sk_${String(at + 1).padStart(3, '0')}`, 'skeleton'))) })
+    await expect(page.locator('.st-today')).toContainText('巩固课')
+    await expect(page.locator('.st-today')).toContainText('复习加读句子，不学新的')
+    await checkOneScreen(page)
+    await shot(page, 'home-consolidation')
+    await page.locator('.st-today .st-btn.is-primary').click()
+    await expect(page.locator('.st-phase-note')).toHaveText('今天不学新的，把学过的认牢')
+    expect((await snapshot(page)).plan.exercises.every((exercise) => ['warmup', 'read'].includes(exercise.phase))).toBe(true)
   })
 
   test('学前留底：不公布对错；考过一站后和自己对比', async ({ page }) => {
     test.setTimeout(60_000)
-    await page.goto('/study')
+    await page.goto('/study/courses')
     await page.getByRole('link', { name: '学之前先留个底' }).click()
     await expect(page.getByRole('button', { name: '开始猜' })).toBeVisible()
     await checkLayout(page, '留底说明')
@@ -269,7 +360,7 @@ test.describe('日语只读课 · 新版 /study', () => {
     await page.waitForTimeout(300)
     await page.getByRole('button', { name: '开始猜' }).click()
     const { plan } = await snapshot(page)
-    // 首页示范过的句子不能拿来当「学之前」的底。
+    // 第 1 课开头示范的句子不能拿来当「学之前」的底。
     expect(plan.exercises.map((exercise) => exercise.ja)).not.toContain('父は酒を飲まない。')
     for (const right of [true, false, false]) await solveExam(page, right)
     await expect(page.getByRole('heading', { name: '底子留好了' })).toBeVisible()
@@ -278,7 +369,7 @@ test.describe('日语只读课 · 新版 /study', () => {
     await shot(page, 'baseline-before')
     const state = await saved(page)
     expect(state.completedSessions).toBe(0)
-    await page.goto('/study')
+    await page.goto('/study/courses')
     await expect(page.locator('.st-kept')).toContainText('3 句对了 1 句')
     const exam = { passed: true, passedAt: Date.now() + 1000, bestScore: 95, lastScore: 95, attempts: 1, lastAttemptAt: Date.now(), weakItemIds: [] }
     await seed(page, { ...state, completedSessions: 9, exams: { exam_hiragana: exam } })
@@ -293,10 +384,12 @@ test.describe('日语只读课 · 新版 /study', () => {
     await shot(page, 'baseline-after')
   })
 
-  test('第 1 课通关：节奏提示、零偷跑、偷看计提示、出关错题回到队尾', async ({ page }) => {
+  test('第 1 课通关：节奏提示、零偷跑、偷看计提示、出关错题再来一次、课末读真句子', async ({ page }) => {
     test.setTimeout(75_000)
     await page.goto('/study/session?mode=recommended')
+    await passIntro(page)
     await expect(page.locator('.st-phase-note')).toContainText('一次只学一点')
+    const size = (await snapshot(page)).plan.exercises.length
     const labels = new Set<string>()
     let failed = ''
     let peeked = false
@@ -318,7 +411,7 @@ test.describe('日语只读课 · 新版 /study', () => {
       }
       if (exercise.kind === 'kana_word_fill') await expect(page.locator('.st-fill-foot')).toContainText(exercise.readingHint)
       if (exercise.phase === 'checkout' && !failed) {
-        // 第一道出关题故意答错：题数加一，同一题排到最后。
+        // 第一道出关题故意答错：题数加一，同一题排到出关检验的末尾。
         failed = exercise.id
         await page.locator('.st-keypad button').filter({ hasNotText: new RegExp(`^${exercise.romaji}$`) }).first().click()
         await expect(page.locator('.st-verdict')).toContainText('放到最后再来一次')
@@ -332,10 +425,12 @@ test.describe('日语只读课 · 新版 /study', () => {
         expect(exercise.id).toBe(`${failed}~1`)
         await expect(page.locator('.st-phase-note')).toHaveText('刚才这题，再来一次')
       }
+      if (exercise.kind === 'kana_mini_read') await expect(page.locator('.st-mini')).toContainText(/ない.*する/s)
       await solve(page, true, 'l1')
     }
-    expect([...labels]).toEqual(['学新', '混练', '出关检验'])
-    expect((await snapshot(page)).plan.exercises).toHaveLength(23)
+    expect([...labels]).toEqual(['学新', '混练', '出关检验', '当天用上'])
+    expect((await snapshot(page)).plan.exercises).toHaveLength(size + 1)
+    await expect(page.locator('.st-result')).toContainText('平假名 5 / 46')
     await expect(page.getByRole('heading', { name: '这一课学完了' })).toBeVisible()
     await expect(page.locator('.st-rest')).toHaveCount(0)
     await checkLayout(page, '第 1 课结算')
@@ -344,26 +439,29 @@ test.describe('日语只读课 · 新版 /study', () => {
     await page.getByRole('link', { name: '继续下一课' }).click()
     await expect(page.locator('.st-bar-count')).toHaveText(/^1\//)
     await page.getByRole('link', { name: '退出这一课' }).click()
-    await expect(page.locator('.st-today')).toContainText('已学 1 / 19 课')
+    await expect(page.locator('.st-today')).toContainText('平假名 · 第 2 课')
+    await expect(page.locator('.st-home-map')).toContainText('亮了 5 / 46')
+    await page.getByRole('link', { name: '全部课程' }).click()
     await expect(page.locator('.st-mastery')).toContainText('今天认过5')
   })
 
-  test('出关始终没过：放行，并排进下次热身；学满两课只提醒不拦', async ({ page }) => {
+  test('出关始终没过：放行，并排进下次复习；学满两课只提醒不拦', async ({ page }) => {
     test.setTimeout(90_000)
     const now = new Date()
     const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
     await seed(page, { todayDate: today, todaySessionsCount: 1 })
     await page.goto('/study/session?mode=recommended')
     await expect(page.locator('.st-stage')).toBeVisible()
+    const size = (await snapshot(page)).plan.exercises.length
     let target = ''
     for (let at = 0; at < (await snapshot(page)).plan.exercises.length; at += 1) {
       const exercise = (await snapshot(page)).plan.exercises[at]
       if (exercise.phase === 'checkout' && !target) target = exercise.itemIds[0]
       await solve(page, !(exercise.phase === 'checkout' && exercise.itemIds[0] === target), 'park')
     }
-    expect((await snapshot(page)).plan.exercises).toHaveLength(24)
+    expect((await snapshot(page)).plan.exercises).toHaveLength(size + 2)
     expect((await saved(page)).priorityWarmupIds).toEqual([target])
-    await expect(page.locator('.st-parked')).toContainText('下次热身最先练')
+    await expect(page.locator('.st-parked')).toContainText('下次复习最先练')
     await expect(page.locator('.st-rest')).toContainText('想继续随时可以')
     await expect(primary(page)).toHaveText('继续下一课')
     await shot(page, 'l1-parked')
@@ -388,6 +486,7 @@ test.describe('日语只读课 · 新版 /study', () => {
   test('平假名考试没过 → 3 分钟补弱 → 再考通过，亮荣誉标并进下一站', async ({ page }) => {
     test.setTimeout(150_000)
     await seed(page, {})
+    await page.goto('/study/courses')
     await page.locator('.st-station').first().getByRole('link', { name: '已有基础？考过跳过' }).click()
     await sitExam(page, 'exam_hiragana', (exercise, index) => exercise.examPart === 'font' && index < 4)
     await expect(page.locator('.st-score')).toContainText('还差一点')
@@ -400,11 +499,12 @@ test.describe('日语只读课 · 新版 /study', () => {
     await page.reload()
     await expect(page.locator('.st-score')).toBeVisible()
     expect((await saved(page)).exams.exam_hiragana.attempts).toBe(1)
-    // 没过不拦路：首页主按钮还是下一课，补弱放在这一站里。
+    // 没过不拦路：首页主按钮还是下一课，补弱放在全部课程的这一站里。
     await page.goto('/study')
-    await expect(page.locator('.st-today .st-btn.is-primary')).toContainText('继续今天这一课')
-    await checkLayout(page, '首页 考试没过')
-    await shot(page, 'home-failed')
+    await expect(page.locator('.st-today .st-btn.is-primary')).toContainText('开始今天这一课')
+    await page.getByRole('link', { name: '全部课程' }).click()
+    await checkLayout(page, '全部课程 考试没过')
+    await shot(page, 'courses-failed')
     await page.getByRole('link', { name: '3 分钟补弱' }).click()
     await expect(page.locator('.st-stage')).toBeVisible()
     const total = (await snapshot(page)).plan.exercises.length
@@ -430,7 +530,9 @@ test.describe('日语只读课 · 新版 /study', () => {
       await expect(page.locator('.st-score')).toContainText('过了')
       await page.getByRole('link', { name: '回首页' }).click()
       const cleared = ['exam_kana_all', 'exam_skeleton', 'exam_reading'].indexOf(examId) + 2
+      await page.getByRole('link', { name: '全部课程' }).click()
       await expect(page.locator('.st-station.is-cleared')).toHaveCount(cleared)
+      await page.getByRole('link', { name: '回首页' }).click()
       await checkLayout(page, `${name} 之后的首页`)
       // 一课没学、全靠考试跳过来，主按钮也不能通向空课。
       if (cleared === 4) await expect(page.locator('.st-today .st-btn.is-primary')).toHaveText('去读真文')
@@ -459,25 +561,28 @@ test.describe('日语只读课 · 新版 /study', () => {
     const exam = { passed: true, passedAt: Date.now() - 15 * DAY, recheckDueAt: Date.now() - DAY, bestScore: 95, lastScore: 95, attempts: 1, lastAttemptAt: Date.now() - 15 * DAY, weakItemIds: [], reflexBadge: true }
     const item = { module: 'kana', level: 'next_day', distinctDays: ['2026-01-01', '2026-01-02'], seenCount: 3, correctCount: 3, streak: 3, lastSeenAt: Date.now() }
     await seed(page, { exams: { exam_hiragana: exam }, items: { h_i: { id: 'h_i', ...item } } })
-    await expect(page.locator('.st-reflex')).toBeVisible()
     await checkLayout(page, '首页 复查到期')
+    await checkOneScreen(page)
     await shot(page, 'home-recheck')
-    await expect(page.locator('.st-today .st-btn.is-primary')).toContainText('继续今天这一课')
+    await expect(page.locator('.st-today .st-btn.is-primary')).toContainText('开始今天这一课')
     await page.getByRole('link', { name: '两周到了，看看还认得多少' }).click()
     await sitExam(page, 'exam_hiragana', () => false)
     await expect(page.locator('.st-score')).toContainText('两周后还认得')
     expect((await saved(page)).items.h_i.level).toBe('solid')
   })
 
-  test('回访首页：只展开正在学的站；其他站随时点开自选；设置收在底部', async ({ page }) => {
+  test('回访首页一屏；全部课程里挑课、考试、看掌握情况；出题方式在设置里', async ({ page }) => {
     await seed(page, {})
-    await expect(page.locator('.st-trial')).toHaveCount(0)
     await expect(page.locator('.st-btn.is-primary')).toHaveCount(1)
+    // 首页上能点的：设置、主按钮、五十音图、全部课程。
+    await expect(page.locator('main a, main button')).toHaveCount(4)
+    await checkLayout(page, '回访首页')
+    await checkOneScreen(page)
+    await shot(page, 'home')
+    await page.getByRole('link', { name: '全部课程' }).click()
     await expect(page.locator('.st-station.is-open')).toHaveCount(1)
     await expect(page.locator('.st-station.is-open .st-next')).toContainText('下一步')
     await expect(page.locator('.st-unit')).toHaveCount(0)
-    await checkLayout(page, '回访首页')
-    await shot(page, 'home')
     for (const [at, count] of [11, 11, 10, 7].entries()) {
       const station = page.locator('.st-station').nth(at)
       if (at > 0) await station.locator('.st-station-head').click()
@@ -486,16 +591,18 @@ test.describe('日语只读课 · 新版 /study', () => {
       await expect(station.locator('.st-unit')).toHaveCount(count)
       if (at < 2) await station.locator('.st-unit-toggle').first().click()
       await checkLayout(page, `第 ${at + 1} 站`)
-      if (process.env.STUDY_SHOTS) await page.screenshot({ path: `${process.env.STUDY_SHOTS}/home-station${at + 1}.png`, fullPage: true })
+      if (process.env.STUDY_SHOTS) await page.screenshot({ path: `${process.env.STUDY_SHOTS}/courses-station${at + 1}.png`, fullPage: true })
     }
     await page.locator('.st-unit-main', { hasText: '外来语拼读' }).click()
     await expect(page.locator('.st-decode-word')).toBeVisible()
     await page.goBack()
     await expect(page.locator('.st-station').nth(3)).toHaveClass(/is-open/)
-    await page.getByText('设置与存档').click()
+    await page.getByRole('link', { name: '回首页' }).click()
+    await page.getByRole('link', { name: '设置' }).click()
     await page.getByRole('button', { name: /速刷检验版/ }).click()
     await checkLayout(page, '设置')
-    if (process.env.STUDY_SHOTS) await page.screenshot({ path: `${process.env.STUDY_SHOTS}/home-settings.png`, fullPage: true })
+    await shot(page, 'settings')
+    await page.getByRole('link', { name: '回首页' }).click()
     await page.locator('.st-today .st-btn.is-primary').click()
     await expect(page.locator('.st-stage')).toBeVisible()
     expect((await snapshot(page)).plan.exercises.map((exercise) => exercise.kind)).not.toContain('kana_intro')
@@ -504,16 +611,14 @@ test.describe('日语只读课 · 新版 /study', () => {
   test('存档：导出、坏文件不碰进度、确认后整体替换', async ({ page }) => {
     const item = { id: 'h_i', module: 'kana', level: 'seen_today', distinctDays: ['2026-12-01'], seenCount: 2, correctCount: 2, streak: 2, lastSeenAt: Date.now() }
     await seed(page, { completedSessions: 7, items: { h_i: item } })
-    await page.getByText('设置与存档').click()
+    await page.goto('/study/settings')
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: '导出存档' }).click()])
     expect(download.suggestedFilename()).toMatch(/^日语只读课-进度-\d{4}-\d{2}-\d{2}\.json$/)
     const backup = await readFile((await download.path())!, 'utf8')
     expect(JSON.parse(backup).progress.completedSessions).toBe(7)
-    // 换一台设备：从零开始的首页也能导入。
+    // 换一台设备：从零开始也能导入。
     await page.evaluate(() => localStorage.clear())
-    await page.goto('/study')
-    await expect(page.locator('.st-trial')).toBeVisible()
-    await page.getByText('设置与存档').click()
+    await page.goto('/study/settings')
     const upload = (text: string) => page.locator('input[type=file]').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(text) })
     await upload('{"hello":1}')
     await expect(page.locator('.st-setting-message')).toHaveText('这不是本课程导出的进度备份。')
@@ -522,9 +627,7 @@ test.describe('日语只读课 · 新版 /study', () => {
     await expect(page.locator('.st-import')).toContainText('备份里：学过 7 课，认得 1 项')
     await checkLayout(page, '确认导入')
     if (process.env.STUDY_SHOTS) await page.screenshot({ path: `${process.env.STUDY_SHOTS}/home-import.png`, fullPage: true })
-    await expect(page.locator('.st-trial')).toBeVisible()
     await page.getByRole('button', { name: '替换成备份' }).click()
-    await expect(page.locator('.st-today')).toBeVisible()
     await expect(page.locator('.st-setting-message')).toContainText('导入好了')
     expect((await saved(page)).completedSessions).toBe(7)
   })

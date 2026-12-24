@@ -44,6 +44,7 @@ export const KANA_DRILLS: { kind: ExerciseKind; labelZh: string }[] = [
   { kind: 'kana_font_hunt', labelZh: '招牌找字' },
   { kind: 'kana_confusable_duel', labelZh: '易混快打' },
   { kind: 'kana_word_fill', labelZh: '单词补全' },
+  { kind: 'kana_word_read', labelZh: '整词认读' },
   { kind: 'kana_romaji_input', labelZh: '看假名填罗马音' },
   { kind: 'kana_word_sprint', labelZh: '连词速答' },
 ]

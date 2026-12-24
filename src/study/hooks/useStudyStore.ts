@@ -52,9 +52,9 @@ interface StudyStore {
   progress: UserProgressState
   setPreset(presetId: string): void
   record(exercise: Exercise, answer: AnswerInput): void
-  /** 出关检验始终没过的项，排到下次热身最前面。 */
+  /** 出关检验始终没过的项，排到下次复习最前面。 */
   parkItems(itemIds: readonly string[]): void
-  finishSession(seconds: number, weaknessDrillExamId?: ExamId): void
+  finishSession(seconds: number, context: { step: SessionPlan['step']; weaknessDrillExamId?: ExamId }): void
   /** 交卷：评分并写进进度。考试答案不逐项记分，不影响平时的掌握状态。 */
   finishExam(examId: ExamId, results: readonly ExamResult[]): ExamOutcome
   /** 还没有「学之前」的成绩时记成之前，否则记成之后。 */
@@ -80,7 +80,7 @@ export const useStudyStore = create<StudyStore>((set, get) => {
     setPreset: (presetId) => commit({ ...get().progress, activePresetId: getPreset(presetId).id, updatedAt: Date.now() }),
     record: (exercise, answer) => commit(applyExerciseResult(get().progress, toExerciseResult(exercise, { ...answer, answeredAt: Date.now() }))),
     parkItems: (itemIds) => { if (itemIds.length > 0) commit(parkForWarmup(get().progress, itemIds)) },
-    finishSession: (seconds, weaknessDrillExamId) => commit(completeSession(get().progress, { seconds, now: Date.now(), weaknessDrillExamId })),
+    finishSession: (seconds, context) => commit(completeSession(get().progress, { seconds, now: Date.now(), ...context })),
     finishExam: (examId, results) => {
       const now = Date.now()
       const { progress } = get()

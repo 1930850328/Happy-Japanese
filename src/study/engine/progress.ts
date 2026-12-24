@@ -1,6 +1,6 @@
 import { contentRepo, isTaughtKana, type ContentRepo } from './contentRepo.ts'
 import { curriculumOf, LAST_HIRAGANA_ORDER, LAST_KANA_ORDER, STATIONS, type Lesson } from './curriculum.ts'
-import { dayKey, daysBetween, startOfDay } from './days.ts'
+import { dayKey, daySpan, daysBetween, startOfDay } from './days.ts'
 import { DEFAULT_PRESET_ID, defaultRegistry, getPreset, type GeneratorRegistry } from './registry.ts'
 import type {
   BaselineAnswer,
@@ -11,6 +11,7 @@ import type {
   ItemProgress,
   LadderStage,
   MasteryLevel,
+  SessionPlan,
   StudyModule,
   UserProgressState,
 } from './types.ts'
@@ -20,6 +21,8 @@ const MINUTE = 60_000
 /** 隔天还认得、稳了，分别要在几个不同自然日无提示答对。 */
 export const NEXT_DAY_DAYS = 2
 export const SOLID_DAYS = 3
+/** 稳了还要求：第一次和最近一次答对至少隔两周。 */
+export const SOLID_SPAN_DAYS = 14
 const MAX_DAYS_KEPT = 30
 /** 同一天学到第几课起，提醒一句可以歇歇。 */
 const REST_TIP_FROM = 2
@@ -35,8 +38,8 @@ export function createInitialProgress(now: number, presetId = DEFAULT_PRESET_ID)
     totalStudySeconds: 0,
     todayDate: '',
     todaySessionsCount: 0,
-    previousDay: null,
     lastSessionAt: null,
+    newLessonsSinceReview: 0,
     priorityWarmupIds: [],
     exams: {},
     baselineAnswers: { before: [], after: [] },
@@ -85,7 +88,11 @@ function clearedKanaOrder(progress: UserProgressState): number {
 const knownShare = (progress: UserProgressState, ids: readonly string[]) =>
   ids.length === 0 ? 1 : ids.filter((id) => levelOf(progress, id) !== 'unseen').length / ids.length
 
-/** 整课都见过，且大部分当课答对过。个别没记住的交给热身，不卡住下一课。 */
+/** 五十音图上这个字亮不亮：答对过，或考试跳过了它所在的那一站。 */
+export const isKanaLit = (progress: UserProgressState, id: string, repo: ContentRepo = contentRepo) =>
+  levelOf(progress, id) !== 'unseen' || repo.groupOrder(repo.kanaById.get(id)?.group_id ?? '') <= clearedKanaOrder(progress)
+
+/** 整课都见过，且大部分当课答对过。个别没记住的交给复习，不卡住下一课。 */
 export const isLessonDone = (progress: UserProgressState, lesson: Lesson, ratio: number) =>
   lesson.itemIds.every((id) => hasMet(progress, id)) && knownShare(progress, lesson.itemIds) >= ratio
 
@@ -142,8 +149,11 @@ interface Answer {
   now: number
 }
 
-const levelByDays = (days: number, hardEvidence: boolean): MasteryLevel =>
-  days >= SOLID_DAYS && hardEvidence ? 'solid' : days >= NEXT_DAY_DAYS ? 'next_day' : 'seen_today'
+/** 日期够不够撑起「稳了」：天数够，而且头尾至少跨两周。 */
+export const spansSolid = (days: readonly string[]) => days.length >= SOLID_DAYS && daySpan(days) >= SOLID_SPAN_DAYS
+
+const levelByDays = (days: readonly string[], hardEvidence: boolean): MasteryLevel =>
+  hardEvidence && spansSolid(days) ? 'solid' : days.length >= NEXT_DAY_DAYS ? 'next_day' : 'seen_today'
 
 const higher = (a: MasteryLevel, b: MasteryLevel) => (levelRank(a) >= levelRank(b) ? a : b)
 
@@ -171,23 +181,26 @@ function updateItem(item: ItemProgress, answer: Answer, preset: CourseDesignPres
     }
   }
 
+  const isReading = item.module === 'reading'
+  const steps = isReading ? preset.readingIntervalDays : preset.intervalDays
   const schedule = (days: number) => (answer.reviewOnlyAfterMistake && item.wrongCount === 0 ? null : startOfDay(now, days))
   const correctCount = item.correctCount + 1
   if (answer.hintUsed)
     // 靠提示答对：最多算今天认过，不记日期、不加连胜，明天再看一次。
-    return { ...seen, level: higher(item.level, 'seen_today'), correctCount, avgRtMs, lastSeenAt: now, nextDueAt: schedule(preset.intervalDays[0]) }
+    return { ...seen, level: higher(item.level, 'seen_today'), correctCount, avgRtMs, lastSeenAt: now, nextDueAt: schedule(steps[0]) }
 
   const distinctDays = [...new Set([...item.distinctDays, dayKey(now)])].sort().slice(-MAX_DAYS_KEPT)
   const hardEvidencePassed = item.hardEvidencePassed || answer.isHardEvidence
+  const level = higher(item.level, levelByDays(distinctDays, hardEvidencePassed))
   return {
     ...seen,
-    level: higher(item.level, levelByDays(distinctDays.length, hardEvidencePassed)),
+    level,
     distinctDays,
     correctCount,
     streak: item.streak + 1,
     avgRtMs,
     lastSeenAt: now,
-    nextDueAt: schedule(nextIntervalDays(item, now, preset.intervalDays)),
+    nextDueAt: isReading && level === 'solid' ? null : schedule(nextIntervalDays(item, now, steps)),
     hardEvidencePassed,
   }
 }
@@ -233,7 +246,7 @@ export const refreshUnlocks = (progress: UserProgressState, deps: ProgressDeps =
   unlockedKanaGroupOrder: unlockGroups(progress, deps.preset ?? getPreset(progress.activePresetId), deps.repo ?? contentRepo),
 })
 
-/** 出关检验重考两次仍不稳的项：排到下次热身最前面。 */
+/** 出关检验重考两次仍不稳的项：排到下次复习最前面。 */
 export const parkForWarmup = (progress: UserProgressState, itemIds: readonly string[]): UserProgressState =>
   itemIds.length === 0 ? progress : { ...progress, priorityWarmupIds: [...new Set([...progress.priorityWarmupIds, ...itemIds])] }
 
@@ -242,8 +255,9 @@ export function toExerciseResult(
   exercise: Exercise,
   answer: { correct: boolean; answeredAt: number; rtMs?: number; hintUsed?: boolean; wrongItemIds?: readonly string[] },
 ): ExerciseResult {
-  const isSprint = exercise.kind === 'kana_word_sprint'
-  const rtMs = answer.rtMs === undefined ? null : isSprint ? Math.round(answer.rtMs / exercise.charCount) : answer.rtMs
+  // 一次读一整个词的题，用时折算到每个字。
+  const chars = exercise.kind === 'kana_word_sprint' ? exercise.charCount : exercise.kind === 'kana_word_read' ? exercise.itemIds.length : 1
+  const rtMs = answer.rtMs === undefined ? null : Math.round(answer.rtMs / chars)
   return {
     exerciseId: exercise.id,
     generatorId: exercise.generatorId,
@@ -272,21 +286,14 @@ export function judgeEvidence(
 
 export const sessionsOn = (progress: UserProgressState, now: number) => (progress.todayDate === dayKey(now) ? progress.todaySessionsCount : 0)
 
-/** 今天之前那个学习日如果就是昨天，返回昨天学了几课。 */
-export function sessionsYesterday(progress: UserProgressState, now: number): number {
-  const yesterday = dayKey(startOfDay(now, -1))
-  if (progress.todayDate === yesterday) return progress.todaySessionsCount
-  return progress.todayDate === dayKey(now) && progress.previousDay?.date === yesterday ? progress.previousDay.count : 0
-}
-
 /** 只是提醒，任何时候都能接着学。 */
 export function gentleRestTip(progress: UserProgressState, now: number): string | null {
   const count = sessionsOn(progress, now)
   return count < REST_TIP_FROM ? null : `今天已经学了 ${count} 课。想继续随时可以；歇一晚再来，会记得更牢。`
 }
 
-export function completeSession(progress: UserProgressState, input: { seconds: number; now: number; weaknessDrillExamId?: ExamId }): UserProgressState {
-  const { now, weaknessDrillExamId } = input
+export function completeSession(progress: UserProgressState, input: { seconds: number; now: number; step?: SessionPlan['step']; weaknessDrillExamId?: ExamId }): UserProgressState {
+  const { now, step = null, weaknessDrillExamId } = input
   const today = dayKey(now)
   const sameDay = progress.todayDate === today
   const drilled = weaknessDrillExamId && progress.exams[weaknessDrillExamId]
@@ -296,7 +303,7 @@ export function completeSession(progress: UserProgressState, input: { seconds: n
     totalStudySeconds: progress.totalStudySeconds + Math.max(0, Math.round(input.seconds)),
     todayDate: today,
     todaySessionsCount: sameDay ? progress.todaySessionsCount + 1 : 1,
-    previousDay: sameDay || progress.todayDate === '' ? progress.previousDay : { date: progress.todayDate, count: progress.todaySessionsCount },
+    newLessonsSinceReview: step === 'lesson' ? progress.newLessonsSinceReview + 1 : step === 'consolidation' ? 0 : progress.newLessonsSinceReview,
     lastSessionAt: now,
     exams: weaknessDrillExamId && drilled ? { ...progress.exams, [weaknessDrillExamId]: { ...drilled, drilledAt: now } } : progress.exams,
     updatedAt: now,

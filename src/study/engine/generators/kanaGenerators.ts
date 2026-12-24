@@ -1,7 +1,7 @@
 import type { KanaConfusable, KanaItem, KanaWord } from '../../../generated/content/types.ts'
 import { isTaughtKana, romajiLabel, type ContentRepo } from '../contentRepo.ts'
 import type { Rng } from '../rng.ts'
-import { isWordRomajiAccepted, kanaUnits } from '../text.ts'
+import { isWordRomajiAccepted, kanaUnits, normalizeRomaji } from '../text.ts'
 import type { ExerciseGenerator, GeneratorContext, KanaWordSprintExercise, RealJapaneseEgg, SignFontStyle } from '../types.ts'
 import { baseOf, buildOptions, pickUnused } from './shared.ts'
 
@@ -21,8 +21,16 @@ function seenKana(ctx: GeneratorContext, target: KanaItem): ReadonlySet<string> 
   return new Set(ctx.repo.kana.kana.filter((item) => isTaughtKana(item) && ctx.repo.groupOrder(item.group_id) <= limit).map((item) => item.char))
 }
 
+/** 每出一题都要翻一遍词表，拆好的假名记下来，免得反复拆。 */
+const unitCache = new WeakMap<KanaWord, ReturnType<typeof kanaUnits>>()
+function unitsOf(word: KanaWord) {
+  let units = unitCache.get(word)
+  if (!units) unitCache.set(word, (units = kanaUnits(word.surface)))
+  return units
+}
+
 const isReadable = (word: KanaWord, seen: ReadonlySet<string>) =>
-  word.word_type !== 'kanji_kana' && kanaUnits(word.surface).every((unit) => seen.has(unit.text))
+  word.word_type !== 'kanji_kana' && unitsOf(word).every((unit) => seen.has(unit.text))
 
 /**
  * 干扰假名：先易混，再同组，最后同一套假名里其他学过的。都不和目标同音，也绝不出现没学过的字形。
@@ -52,7 +60,7 @@ function takeDistinctSounds(items: readonly KanaItem[], count: number): KanaItem
   return picked
 }
 
-const containsKana = (word: KanaWord, char: string) => kanaUnits(word.surface).some((unit) => unit.text === char)
+const containsKana = (word: KanaWord, char: string) => unitsOf(word).some((unit) => unit.text === char)
 
 /** 不含汉字、每个假名都见过的词。 */
 function readableWords(ctx: GeneratorContext, target: KanaItem): KanaWord[] {
@@ -221,7 +229,7 @@ export const kanaWordFill: ExerciseGenerator = {
     const words = readableWords(ctx, item).filter((word) => containsKana(word, item.char) && word.surface.length > item.char.length)
     const word = pickUnused(ctx, 'kana_word_fill', words, (entry) => entry.id)
     if (!word) return null
-    const spots = kanaUnits(word.surface).filter((unit) => unit.text === item.char)
+    const spots = unitsOf(word).filter((unit) => unit.text === item.char)
     const spot = rng.pick(spots)
     if (!spot) return null
     const before = word.surface.slice(0, spot.start)
@@ -283,7 +291,7 @@ type SprintWord = KanaWordSprintExercise['words'][number]
 
 /** 一个要连读的词，附上长度最接近的几个读音作干扰。 */
 function sprintWord(repo: ContentRepo, rng: Rng, word: KanaWord, pool: readonly KanaWord[]): SprintWord {
-  const units = kanaUnits(word.surface)
+  const units = unitsOf(word)
   const near = pool
     .filter((other) => !isWordRomajiAccepted(other.romaji, word.romaji))
     .sort((a, b) => Math.abs(a.surface.length - word.surface.length) - Math.abs(b.surface.length - word.surface.length))
@@ -314,7 +322,7 @@ export const kanaWordSprint: ExerciseGenerator = {
     const { repo, rng } = ctx
     const item = repo.kanaById.get(ctx.targetId)
     if (!item) return null
-    const pool = readableWords(ctx, item).filter((word) => kanaUnits(word.surface).length >= 2)
+    const pool = readableWords(ctx, item).filter((word) => unitsOf(word).length >= 2)
     const usedWords = new Set([...ctx.used].filter((key) => key.startsWith('kana_word_sprint:')).flatMap((key) => key.slice(17).split('+')))
     const rank = (word: KanaWord) =>
       (usedWords.has(word.id) ? 0 : 8) + (word.group_id === item.group_id ? 4 : 0) + (word.usage_tier === 'top' ? 2 : 0)
@@ -356,9 +364,157 @@ export function buildSingleWordSprint(ctx: GeneratorContext, word: KanaWord, poo
   }
 }
 
-/** 按难度先后排好的 7 种假名题型。 */
+// ---------------------------------------------------------------- 整词认读
+
+/** 词太长就成了绕口令，超过的往后排。 */
+const READ_EASY_UNITS = 5
+const READ_WRONG_OPTIONS = 3
+
+/** 按假名逐个拼出读音：っ 把后一个辅音写两遍，ー 把前一个元音写两遍。 */
+function joinReading(kana: readonly KanaItem[]): string {
+  return kana.reduce((text, item, index) => {
+    if (item.category === 'sokuon') return text + (kana[index + 1]?.romaji[0] ?? '')
+    if (item.category === 'chouon') return text + (/[aeiou]$/.exec(text)?.[0] ?? '')
+    return text + item.romaji
+  }, '')
+}
+
+const wordMeta = {
+  id: 'kana_word_read', module: 'kana', kind: 'kana_word_read', labelZh: '整词认读', stageLabelZh: '放进词里认',
+  minStage: 2, maxStage: 4, isHardEvidence: false,
+} as const
+
+/** 一个词考两三个假名。错误选项都只读错其中一个，所以答错时知道该补哪个。 */
+export const kanaWordRead: ExerciseGenerator = {
+  ...wordMeta,
+  generate(ctx) {
+    const { repo, rng, prefer, avoid } = ctx
+    const item = repo.kanaById.get(ctx.targetId)
+    if (!item) return null
+    const gain = (word: KanaWord) => {
+      const chars = new Set(unitsOf(word).map((unit) => unit.text))
+      let score = (word.usage_tier === 'top' ? 0.5 : 0) - Math.max(0, unitsOf(word).length - READ_EASY_UNITS) * 2
+      for (const char of chars) if (char !== item.char) score += Number(prefer?.has(char) ?? false) - Number(avoid?.has(char) ?? false) * 1.2
+      return score
+    }
+    const words = rng
+      .shuffle(readableWords(ctx, item))
+      .filter((word) => unitsOf(word).length >= 2 && containsKana(word, item.char) && !ctx.used.has(`kana_word_read:${word.id}`))
+      .map((word) => ({ word, score: gain(word) }))
+      .sort((a, b) => b.score - a.score)
+    for (const { word } of words) {
+      const kana = unitsOf(word).flatMap((unit) => repo.kanaByChar.get(unit.text) ?? [])
+      // 词尾的 っ 后面没有音可以停，读音里看不出来。
+      if (kana.at(-1)?.category === 'sokuon') continue
+      const answer = joinReading(kana)
+      // 读音和拼写对不上的（わたしは 读 wa）不拿来考。
+      if (!isWordRomajiAccepted(answer, word.romaji)) continue
+      const wrong = misreadings(ctx, kana, answer)
+      if (wrong.length < 2) continue
+      const { options, answerId } = buildOptions(rng, answer, wrong.map((entry) => entry.text))
+      return {
+        ...baseOf(wordMeta, ctx, {
+          promptZh: '这个词怎么读？',
+          contentKey: word.id,
+          itemIds: [...new Set([item.id, ...kana.filter(isTaughtKana).map((entry) => entry.id)])],
+        }),
+        module: 'kana', kind: 'kana_word_read',
+        wordId: word.id,
+        surface: word.surface,
+        romaji: answer,
+        meaningZh: word.meaning_zh,
+        options,
+        answerId,
+        wrongItemIds: Object.fromEntries(options.flatMap((option) => {
+          const entry = wrong.find((candidate) => candidate.text === option.text)
+          return entry ? [[option.id, [entry.itemId]]] : []
+        })),
+      }
+    }
+    return null
+  },
+}
+
+/** 每次只换掉一个假名的读音，尽量让不同的假名轮流当陷阱；目标字一定有份。 */
+function misreadings(ctx: GeneratorContext, kana: readonly KanaItem[], answer: string): { text: string; itemId: string }[] {
+  const wrong: { text: string; itemId: string }[] = []
+  const taken = new Set([normalizeRomaji(answer)])
+  const order = [...ctx.rng.shuffle(kana.map((_, index) => index))].sort((a, b) => Number(kana[b].id === ctx.targetId) - Number(kana[a].id === ctx.targetId))
+  const swaps = new Map(order.map((at) => [at, hasReading(kana[at]) ? distractorKana(ctx, kana[at]).filter(hasReading) : []]))
+  for (let round = 0; round < READ_WRONG_OPTIONS; round += 1)
+    for (const at of order) {
+      if (wrong.length === READ_WRONG_OPTIONS) return wrong
+      const candidates = hasReading(kana[at])
+        ? (swaps.get(at) ?? []).map((other) => joinReading(kana.map((entry, index) => (index === at ? other : entry))))
+        // っ、ー 的陷阱是「没看见它」。
+        : [joinReading(kana.filter((_, index) => index !== at))]
+      const text = candidates.find((candidate) => !taken.has(normalizeRomaji(candidate)))
+      if (!text) continue
+      taken.add(normalizeRomaji(text))
+      wrong.push({ text, itemId: kana[at].id })
+    }
+  return wrong
+}
+
+// ---------------------------------------------------------------- 课末小读
+
+const MINI_READ_LINES = 4
+const MINI_READ_MIN_LINES = 2
+const MINI_SENTENCE_MAX = 14
+
+const miniMeta = {
+  id: 'kana_mini_read', module: 'kana', kind: 'kana_mini_read', labelZh: '当天用上', stageLabelZh: '读真句子',
+  minStage: 0, maxStage: 4, isHardEvidence: false, isExposure: true,
+} as const
+
+/** 素材只取词表和词汇例句；骨架例句有留给考试的，不在这里提前露面。 */
+export const kanaMiniRead: ExerciseGenerator = {
+  ...miniMeta,
+  generate(ctx) {
+    const { repo, rng, prefer = new Set<string>() } = ctx
+    const target = repo.kanaById.get(ctx.targetId)
+    if (!target) return null
+    const seen = seenKana(ctx, target)
+    const shown = new Set([...ctx.used].filter((key) => key.startsWith('kana_mini_read:')).flatMap((key) => key.slice(15).split('+')))
+    const pins = ctx.pin?.split('+') ?? []
+    const lines = [
+      ...repo.vocab.items.filter((item) => item.example_ja.length <= MINI_SENTENCE_MAX).map((item) => ({ id: item.id, ja: item.example_ja, zh: item.example_zh, weight: 1.5 })),
+      ...repo.kana.words.filter((word) => word.surface.length >= 2).map((word) => ({ id: word.id, ja: word.surface, zh: word.meaning_zh, weight: (word.word_type === 'kanji_kana' ? 0.6 : 0) + (word.usage_tier === 'top' ? 0.3 : 0) })),
+    ].flatMap((line) => {
+      const units = [...new Set(kanaUnits(line.ja).map((unit) => unit.text))]
+      return units.length > 0 && !shown.has(line.id) && units.every((unit) => seen.has(unit)) ? [{ ...line, units }] : []
+    })
+    const pool = rng.shuffle(lines)
+    const picked = pins.flatMap((surface) => pool.find((line) => line.ja === surface) ?? [])
+    const covered = new Set(picked.flatMap((line) => line.units))
+    while (picked.length < MINI_READ_LINES) {
+      const score = (line: (typeof pool)[number]) => line.units.filter((unit) => prefer.has(unit) && !covered.has(unit)).length * 2 + line.units.filter((unit) => prefer.has(unit)).length * 0.5 + line.weight
+      const next = pool
+        .filter((line) => !picked.some((other) => other.ja.includes(line.ja) || line.ja.includes(other.ja)) && (prefer.size === 0 || line.units.some((unit) => prefer.has(unit))))
+        .reduce<(typeof pool)[number] | null>((best, line) => (!best || score(line) > score(best) ? line : best), null)
+      if (!next) break
+      picked.push(next)
+      next.units.forEach((unit) => covered.add(unit))
+    }
+    if (picked.length < MINI_READ_MIN_LINES) return null
+    // 短的在前，越读越长。
+    if (pins.length === 0) picked.sort((a, b) => a.ja.length - b.ja.length)
+    return {
+      ...baseOf(miniMeta, ctx, {
+        promptZh: '先自己读，再点开对意思',
+        contentKey: picked.map((line) => line.id).join('+'),
+        itemIds: [...covered].flatMap((char) => { const kana = repo.kanaByChar.get(char); return kana && isTaughtKana(kana) ? [kana.id] : [] }),
+      }),
+      module: 'kana', kind: 'kana_mini_read',
+      lines: picked.map(({ id, ja, zh }) => ({ id, ja, zh })),
+      newChars: ctx.stage === 0 ? [...prefer] : [],
+    }
+  },
+}
+
+/** 按难度先后排好的 9 种假名题型。 */
 export const kanaGenerators: ExerciseGenerator[] = [
-  kanaIntro, kanaChoice, kanaFontHunt, kanaConfusableDuel, kanaWordFill, kanaRomajiInput, kanaWordSprint,
+  kanaIntro, kanaChoice, kanaFontHunt, kanaConfusableDuel, kanaWordFill, kanaRomajiInput, kanaWordSprint, kanaWordRead, kanaMiniRead,
 ]
 
 export const EGG_FROM_KANA_ORDER = 3
@@ -368,7 +524,7 @@ export function buildRealJapaneseEgg(repo: ContentRepo, kanaOrder: number, rng: 
   if (kanaOrder < EGG_FROM_KANA_ORDER) return null
   const pool = repo.kana.words.filter((word) => {
     const order = repo.groupOrder(word.group_id)
-    return order <= kanaOrder && order >= kanaOrder - 3 && word.usage_tier === 'top' && word.surface.length >= 2 && (!seen || kanaUnits(word.surface).every((unit) => seen.has(unit.text)))
+    return order <= kanaOrder && order >= kanaOrder - 3 && word.usage_tier === 'top' && word.surface.length >= 2 && (!seen || unitsOf(word).every((unit) => seen.has(unit.text)))
   })
   const word = rng.pick(pool)
   if (!word) return null

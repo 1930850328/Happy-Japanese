@@ -45,7 +45,7 @@ export function MasteryCounts({ counts, explain = false }: { counts: LevelCounts
   const items = [
     { level: 'seen_today', noteZh: '认得过一次' },
     { level: 'next_day', noteZh: '隔了夜又认得' },
-    { level: 'solid', noteZh: '三天以上都认得' },
+    { level: 'solid', noteZh: '隔两周还认得' },
   ] as const
   return (
     <dl className="st-mastery">

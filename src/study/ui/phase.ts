@@ -1,14 +1,15 @@
 import { MAX_CHECKOUT_RETRIES, type Exercise, type ExercisePhase, type SessionPlan } from '../engine/index.ts'
 
 const PHASE: Record<ExercisePhase, { labelZh: string; noteZh: string }> = {
-  warmup: { labelZh: '热身', noteZh: '先认几个学过的' },
+  warmup: { labelZh: '复习', noteZh: '先把快忘的捡回来' },
   learn: { labelZh: '学新', noteZh: '一次只学一点，学完马上用一下' },
   drill: { labelZh: '混练', noteZh: '刚学的，打乱了练' },
   checkout: { labelZh: '出关检验', noteZh: '最后不看提示认一遍，没记住的会再来一次' },
+  read: { labelZh: '当天用上', noteZh: '这些字你都学过了，现在能读的真日文' },
   exam: { labelZh: '阶段考试', noteZh: '' },
 }
 
-/** 单一题型、体验路线和短文没有「热身 → 学新 → 混练 → 出关」的节奏，直接显示题型名。 */
+/** 单一题型、体验路线和短文没有「复习 → 学新 → 混练 → 出关」的节奏，直接显示题型名。 */
 const hasRhythm = (plan: SessionPlan) => new Set(plan.exercises.map((exercise) => exercise.phase)).size > 1
 
 export function phaseLabel(plan: SessionPlan, exercise: Exercise): string {
@@ -22,6 +23,8 @@ export function phaseLabel(plan: SessionPlan, exercise: Exercise): string {
 export function phaseNote(plan: SessionPlan, index: number): string {
   const exercise = plan.exercises[index]
   if (exercise.attempt) return '刚才这题，再来一次'
+  if (exercise.phase === 'warmup' && plan.step === 'consolidation') return index === 0 ? '今天不学新的，把学过的认牢' : ''
+  if (exercise.phase === 'read' && plan.step === 'consolidation') return plan.exercises.findIndex((item) => item.phase === 'read') === index ? '再用学过的字读几句' : ''
   if (plan.isComeback) return index === 0 ? '好久不见，先认几个快忘的' : ''
   if (exercise.phase === 'exam' || !hasRhythm(plan) || (exercise.module === 'reading' && exercise.phase !== 'warmup')) return ''
   return plan.exercises.findIndex((item) => item.phase === exercise.phase) === index ? PHASE[exercise.phase].noteZh : ''
@@ -43,5 +46,5 @@ export function phaseSegments(plan: SessionPlan, finished: number): { size: numb
 /** 出关检验答错之后会发生什么，说清楚免得慌。 */
 export function wrongNote(exercise: Exercise): string {
   if (exercise.phase !== 'checkout') return ''
-  return (exercise.attempt ?? 0) < MAX_CHECKOUT_RETRIES ? '没关系，这题放到最后再来一次。' : '先放你过关，下次热身最先练它。'
+  return (exercise.attempt ?? 0) < MAX_CHECKOUT_RETRIES ? '没关系，这题放到最后再来一次。' : '先放你过关，下次复习最先练它。'
 }
