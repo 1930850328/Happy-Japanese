@@ -1,7 +1,7 @@
-import { Link } from 'react-router-dom'
 
 import { EXAMS, type ExamId, type SessionPlan } from '../engine/index.ts'
 import { Dock, DockButton } from './exercises/Dock.tsx'
+import { Link } from './Link.tsx'
 
 const RULES: Partial<Record<ExamId, string>> = {
   exam_hiragana: '「长得像的字」最多错 1 题，会悄悄计时：平均 1 秒内认出，另有荣誉标',

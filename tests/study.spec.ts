@@ -15,6 +15,12 @@ async function shot(page: Page, name: string) {
   if (process.env.STUDY_SHOTS) await page.screenshot({ path: `${process.env.STUDY_SHOTS}/${name}.png` })
 }
 
+const FEEL_KEY = 'happy-japanese.study.feel.v1'
+/** 逐题核对版面的用例要停在答案上，先把「答对自动下一题」关掉；它自己另有用例。 */
+const turnPagesByHand = (page: Page) => page.addInitScript((key) => {
+  if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ autoNext: false }))
+}, FEEL_KEY)
+
 /** 直接写入一份存档再打开页面。 */
 async function seed(page: Page, progress: Record<string, unknown>) {
   await page.goto('/study')
@@ -216,7 +222,8 @@ test.describe('日语只读课 · 新版 /study', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 
   let errors: string[]
-  test.beforeEach(({ page }) => {
+  test.beforeEach(async ({ page }) => {
+    await turnPagesByHand(page)
     errors = []
     page.on('pageerror', (error) => errors.push(error.message))
     page.on('console', (message) => { if (message.type() === 'error' && !message.text().includes('Failed to load resource')) errors.push(message.text()) })
@@ -587,6 +594,10 @@ test.describe('日语只读课 · 新版 /study', () => {
     await expect(page.locator('.st-score')).toContainText('过了')
     await expect(page.locator('.st-score')).toContainText('100')
     await expect(page.locator('.st-honor')).toContainText('条件反射')
+    // 一行字，不顶到边，也不再砸下来。
+    const honor = (await page.locator('.st-honor').boundingBox())!
+    expect(honor.height).toBeLessThan(45)
+    expect(await page.locator('.st-honor').evaluate((node) => [node.scrollWidth <= node.clientWidth, getComputedStyle(node).animationName])).toEqual([true, 'st-fade'])
     await shot(page, 'exam-pass')
     await page.getByRole('link', { name: '进入下一站：片假名' }).click()
     await expect(page.locator('.st-bar-kind')).toHaveText('学新')
@@ -803,6 +814,7 @@ const PHONES = [[390, 844], [430, 932]] as const
 
 test('长屏手机：每种题都用满整屏，按钮在拇指够得着的下半屏；小屏不截断', async ({ page }) => {
   test.setTimeout(90_000)
+  await turnPagesByHand(page)
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/study/session?mode=mixed_showcase')
   await expect(page.locator('.st-stage')).toBeVisible()
@@ -869,4 +881,266 @@ test('桌面端居中收窄，不拉成大空页', async ({ page }) => {
     await page.waitForTimeout(400)
     await shot(page, `desk-${name}`)
   }
+})
+
+test.describe('手感：自动下一题与过场', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
+  const CHOICE = '/study/session?mode=kana_group&groupId=h03&kind=kana_choice'
+  let errors: string[]
+  test.beforeEach(({ page }) => {
+    errors = []
+    page.on('pageerror', (error) => errors.push(error.message))
+  })
+  test.afterEach(() => expect(errors).toEqual([]))
+
+  const open = async (page: Page, url: string) => {
+    await page.goto(url)
+    await expect(page.locator('.st-stage')).toBeVisible()
+    await settle(page)
+  }
+  /** 真正翻到第几题。快照会提前记成下一题，不能用来判断。 */
+  const expectAt = (page: Page, no: number) => expect(page.locator('.st-bar-count')).toHaveText(new RegExp(`^${no}/`))
+  /** 在页面里点，并量出从答完到换题过了多久。 */
+  const timeToNext = (page: Page, option: number) => page.evaluate((index) => new Promise<number>((resolve) => {
+    const count = document.querySelector('.st-bar-count')!
+    const from = count.textContent
+    const start = performance.now()
+    new MutationObserver(() => { if (count.textContent !== from) resolve(performance.now() - start) }).observe(count, { characterData: true, childList: true, subtree: true })
+    document.querySelectorAll<HTMLElement>('.st-choice')[index].click()
+  }), option)
+  const rightOf = async (page: Page) => {
+    const { index, plan } = await snapshot(page)
+    const exercise = plan.exercises[index]
+    return exercise.options.findIndex((option: { id: string }) => option.id === exercise.answerId) as number
+  }
+
+  test('答对自动翻页：单字约 0.8 秒，单词约 1.2 秒', async ({ page }) => {
+    for (const [url, ms] of [[CHOICE, 800], ['/study/session?mode=vocab_batch&category=kana_written_kanji&kind=vocab_hiragana_recall', 1200]] as const) {
+      await open(page, url)
+      const took = await timeToNext(page, await rightOf(page))
+      expect(took, url).toBeGreaterThan(ms - 20)
+      expect(took, url).toBeLessThan(ms + 700)
+    }
+  })
+
+  test('答错不翻、点喇叭停住；设置里能关，关了记得住', async ({ page }) => {
+    await open(page, CHOICE)
+    await pickOption(page, (await snapshot(page)).plan.exercises[0], false)
+    await page.waitForTimeout(1500)
+    await expect(page.locator('.st-verdict')).toBeVisible()
+    await primary(page).click()
+    await expect(page.locator('.st-verdict')).toHaveCount(0)
+    // 点喇叭：停住，直到自己点继续。
+    await page.evaluate((index) => new Promise<void>((resolve) => {
+      document.querySelectorAll<HTMLElement>('.st-choice')[index].click()
+      setTimeout(() => { document.querySelector<HTMLElement>('.st-big-kana .st-icon-btn')!.click(); resolve() }, 100)
+    }), await rightOf(page))
+    await page.waitForTimeout(1500)
+    await expect(page.locator('.st-verdict')).toBeVisible()
+    await primary(page).click()
+    await expectAt(page, 3)
+
+    await page.goto('/study/settings')
+    const toggle = page.getByRole('switch', { name: '答对自动下一题' })
+    await expect(toggle).toHaveAttribute('aria-checked', 'true')
+    await toggle.click()
+    await checkLayout(page, '设置 自动下一题')
+    await page.reload()
+    await expect(toggle).toHaveAttribute('aria-checked', 'false')
+    await open(page, CHOICE)
+    await pickOption(page, (await snapshot(page)).plan.exercises[0], true)
+    await page.waitForTimeout(1500)
+    await expect(page.locator('.st-verdict')).toBeVisible()
+  })
+
+  test('自动翻页的瞬间误触不算作答', async ({ page }) => {
+    await open(page, CHOICE)
+    await page.evaluate((index) => new Promise<void>((resolve) => {
+      const count = document.querySelector('.st-bar-count')!
+      new MutationObserver(() => { document.querySelector<HTMLElement>('.st-choice')!.click(); resolve() }).observe(count, { characterData: true, childList: true, subtree: true })
+      document.querySelectorAll<HTMLElement>('.st-choice')[index].click()
+    }), await rightOf(page))
+    await page.waitForTimeout(300)
+    expect((await snapshot(page)).log).toHaveLength(1)
+    await pickOption(page, (await snapshot(page)).plan.exercises[1], false)
+    await expect(page.locator('.st-verdict')).toBeVisible()
+  })
+
+  test('连对只在 3、5、10 出现，进度条不被挤动', async ({ page }) => {
+    test.setTimeout(60_000)
+    await turnPagesByHand(page)
+    await open(page, '/study/session?mode=mixed_showcase')
+    await page.goto(CHOICE)
+    await expect(page.locator('.st-stage')).toBeVisible()
+    const total = (await snapshot(page)).plan.exercises.length
+    const width = (await page.locator('.st-bar-track').boundingBox())!.width
+    for (let done = 1; done <= Math.min(total, 10); done += 1) {
+      await page.locator('.st-choice').nth(await rightOf(page)).click()
+      await expect(page.locator('.st-verdict')).toBeVisible()
+      if ([3, 5, 10].includes(done)) {
+        await expect(page.locator('.st-combo')).toHaveText(`连对 ${done}`)
+        expect((await page.locator('.st-bar-track').boundingBox())!.width).toBeCloseTo(width, 0)
+      } else await expect(page.locator('.st-combo')).toHaveCount(0)
+      await page.waitForTimeout(300)
+      await primary(page).click()
+      await expect(page.locator('.st-combo')).toHaveCount(0)
+    }
+  })
+
+  /** 点下去的同一刻把动画停在第 0 毫秒和最后一刻，量每块内容离原位多远。 */
+  const measureLift = (page: Page, selector: string, index: number) => page.evaluate(async ([selector, index]) => {
+    const tops = () => [...document.querySelectorAll('.st-choice, .st-body > .st-paper')].map((node) => node.getBoundingClientRect())
+    const before = tops()
+    const oldDock = document.querySelector<HTMLElement>('.st-dock')?.offsetHeight ?? 0
+    document.querySelectorAll<HTMLElement>(selector as string)[index as number].click()
+    for (let wait = 0; wait < 10 && !document.querySelector('.st-dock'); wait += 1) await Promise.resolve()
+    const moves = document.getAnimations().filter((item) => !(item instanceof CSSAnimation) && !(item instanceof CSSTransition))
+    const seek = (ms: number) => moves.forEach((item) => { item.pause(); item.currentTime = ms })
+    const dock = document.querySelector<HTMLElement>('.st-dock')!
+    seek(0)
+    const start = tops()
+    const reveal = document.querySelector('.st-reveal')?.getBoundingClientRect().top ?? Infinity
+    const overlap = Math.max(0, Math.max(...start.map((box) => box.bottom)) - reveal)
+    const visible = window.innerHeight - dock.getBoundingClientRect().top
+    seek(239.99)
+    const end = tops()
+    moves.forEach((item) => item.finish())
+    const rest = tops()
+    const far = (a: DOMRect[], b: DOMRect[], key: 'top' | 'height') => Math.max(0, ...a.slice(0, b.length).map((box, at) => Math.abs(box[key] - b[at][key])))
+    return { overlap, moves: moves.length, durations: [...new Set(moves.map((item) => item.effect!.getTiming().duration))], easings: [...new Set(moves.map((item) => item.effect!.getTiming().easing))], startOff: far(before, start, 'top'), startHeight: far(before, start, 'height'), endOff: far(end, rest, 'top'), dockGap: Math.abs(visible - oldDock) }
+  }, [selector, index] as const)
+
+  test('底栏升起时内容不跳：从原位出发、同一条曲线推到新位置', async ({ page }) => {
+    test.setTimeout(60_000)
+    await turnPagesByHand(page)
+    for (const url of [CHOICE, '/study/session?mode=kana_group&groupId=h03&kind=kana_confusable_duel', '/study/session?mode=kana_group&groupId=h03&kind=kana_word_fill', '/study/session?mode=vocab_batch&tier=katakana_skill', '/study/session?mode=vocab_batch&category=kanji_false_friend', '/study/session?mode=skeleton_group&groupNo=5&kind=skeleton_trap_judge']) {
+      await open(page, url)
+      const lift = await measureLift(page, '.st-choice', await rightOf(page))
+      expect(lift.moves, url).toBeGreaterThan(1)
+      expect(lift.durations, url).toEqual([240])
+      expect(lift.easings, url).toHaveLength(1)
+      expect(lift.startOff, `${url} 起点`).toBeLessThan(1.5)
+      expect(lift.startHeight, `${url} 起点高度`).toBeLessThan(1.5)
+      expect(lift.overlap, `${url} 揭晓卡不压住选项`).toBeLessThan(1.5)
+      expect(lift.endOff, `${url} 终点`).toBeLessThan(1.5)
+      expect(lift.dockGap, `${url} 底栏从屏幕外升起`).toBeLessThan(1.5)
+    }
+  })
+
+  test('减弱动态：答完、换页、开关弹层都直接是最终画面，自动翻页照常', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await open(page, CHOICE)
+    const moving = await page.evaluate(async (index) => {
+      document.querySelectorAll<HTMLElement>('.st-choice')[index].click()
+      await new Promise((resolve) => setTimeout(resolve, 60))
+      return [document.querySelectorAll('.st-dock').length, document.getAnimations().filter((item) => item.playState === 'running').length]
+    }, await rightOf(page))
+    expect(moving).toEqual([1, 0])
+    await expectAt(page, 2)
+    await page.goto('/study/kana')
+    await page.getByRole('button', { name: /^あ/ }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await page.getByRole('button', { name: '关闭' }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  })
+
+  test('考试：答完没有任何过场，也不出现连对', async ({ page }) => {
+    await open(page, '/study/session?mode=exam&examId=exam_hiragana')
+    await page.waitForTimeout(300)
+    await page.getByRole('button', { name: '开始考试' }).click()
+    for (let done = 0; done < 4; done += 1) {
+      const names = await page.evaluate(async (index) => {
+        document.querySelectorAll<HTMLElement>('.st-choice')[index].click()
+        await new Promise((resolve) => setTimeout(resolve, 30))
+        return document.getAnimations().filter((item) => !(item instanceof CSSTransition) && item.playState === 'running').length
+      }, await rightOf(page))
+      expect(names).toBe(0)
+      await expect(page.locator('.st-combo, .st-verdict')).toHaveCount(0)
+      await expectAt(page, done + 2)
+    }
+  })
+
+  test('46 个字一起亮：数字直接跳，落定才显现一次', async ({ page }) => {
+    await seed(page, { exams: { exam_hiragana: { passed: true, passedAt: Date.now(), bestScore: 95, lastScore: 95, attempts: 1, lastAttemptAt: Date.now(), weakItemIds: [] }, exam_kana_all: { passed: true, passedAt: Date.now(), bestScore: 95, lastScore: 95, attempts: 1, lastAttemptAt: Date.now(), weakItemIds: [] } } })
+    await page.evaluate(() => localStorage.removeItem('happy-japanese.study.lamps-seen.v1'))
+    await page.reload()
+    const number = page.locator('.st-count b')
+    await expect(number).toBeVisible()
+    const seen = await number.evaluate((node) => new Promise<{ shown: number; opacity: string; settled: boolean; same: boolean }[]>((resolve) => {
+      const log: { shown: number; opacity: string; settled: boolean; same: boolean }[] = []
+      const look = () => {
+        const now = document.querySelector('.st-count b')!
+        log.push({ shown: Number(now.textContent), opacity: getComputedStyle(now).opacity, settled: now.classList.contains('is-settled'), same: now === node })
+        if (log.at(-1)!.settled) resolve(log)
+        else requestAnimationFrame(look)
+      }
+      look()
+    }))
+    const counting = seen.filter((item) => !item.settled)
+    expect(counting.length).toBeGreaterThan(3)
+    expect(counting.every((item) => item.opacity === '1' && item.same)).toBe(true)
+    expect(seen.at(-1)!.shown).toBe(46)
+    await expect(number).toHaveCSS('animation-name', 'st-settle')
+  })
+
+  test('字卡弹层：往下拖着关，拖一点点会弹回去；点叉也是滑下去', async ({ page }) => {
+    await page.goto('/study/kana')
+    const dialog = page.getByRole('dialog')
+    const touch = await page.context().newCDPSession(page)
+    const drag = async (distance: number) => {
+      const box = (await dialog.boundingBox())!
+      const [x, y] = [box.x + 120, box.y + 30]
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+      for (let step = 1; step <= 6; step += 1) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + (distance * step) / 6 }] })
+      expect((await dialog.boundingBox())!.y - box.y).toBeCloseTo(distance, 0)
+      await page.waitForTimeout(120)
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+      return box
+    }
+    await page.getByRole('button', { name: /^あ/ }).click()
+    await settle(page)
+    const box = await drag(40)
+    await page.waitForTimeout(300)
+    expect((await dialog.boundingBox())!.y).toBeCloseTo(box.y, 0)
+    await drag(140)
+    await expect(dialog).toHaveCount(0)
+    await page.getByRole('button', { name: /^い/ }).click()
+    await settle(page)
+    const closing = await page.evaluate(() => {
+      const sheet = document.querySelector('.st-sheet')!
+      document.querySelector<HTMLElement>('.st-sheet-close')!.click()
+      return new Promise<string[]>((resolve) => requestAnimationFrame(() => { const style = getComputedStyle(sheet); resolve([style.animationName, style.animationDuration]) }))
+    })
+    expect(closing).toEqual(['st-sink', '0.18s'])
+    await expect(dialog).toHaveCount(0)
+  })
+
+  test('切标签红线滑过去；切页面淡出淡入，后退也不出错', async ({ page }) => {
+    await page.goto('/study/library')
+    const line = () => page.locator('.st-tabs').evaluate((node) => { const style = getComputedStyle(node, '::after'); return [new DOMMatrix(style.transform).e, parseFloat(style.width), style.transitionDuration] as const })
+    const [from, width, duration] = await line()
+    expect([from, duration]).toEqual([0, '0.22s'])
+    await page.locator('.st-tabs button').nth(2).click()
+    await expect.poll(async () => (await line())[0]).toBeCloseTo(width * 2, 0)
+    // 先走一圈把各页代码下载好；第一次太慢时会退回只淡入。
+    for (const [name, landmark] of [['学习', '.st-hub'], ['图鉴', '.st-kana-tile']]) {
+      await page.getByRole('link', { name }).click()
+      await expect(page.locator(landmark).first()).toBeVisible()
+    }
+    await page.evaluate(() => {
+      const original = document.startViewTransition.bind(document)
+      const calls = { count: 0 }
+      Object.assign(window, { fades: calls })
+      document.startViewTransition = (update) => { calls.count += 1; return original(update) }
+    })
+    const fades = () => page.evaluate(() => (window as unknown as { fades: { count: number } }).fades.count)
+    await page.getByRole('link', { name: '学习' }).click()
+    await expect(page.locator('.st-hub')).toBeVisible()
+    expect(await fades()).toBe(1)
+    // 已经做过交叉淡化，就不再叠一层淡入。
+    await expect(page.locator('.st-root')).not.toHaveClass(/is-arriving/)
+    await page.goBack()
+    await expect(page.getByRole('heading', { name: '图鉴' })).toBeVisible()
+    await expect(page.locator('.st-root')).toHaveClass(/is-arriving/)
+  })
 })

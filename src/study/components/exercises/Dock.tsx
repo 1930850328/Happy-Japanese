@@ -1,8 +1,9 @@
 import { Check, RotateCcw } from 'lucide-react'
-import { use, useEffect, useRef, type ReactNode } from 'react'
+import { use, useEffect, useEffectEvent, useLayoutEffect, useRef, type ReactNode } from 'react'
 
 import { useHotkeys } from '../../hooks/useHotkeys.ts'
-import { prefersReducedMotion } from '../../ui/feel.ts'
+import { LiftContext } from '../../ui/lift.ts'
+import { AutoNextContext } from './autoNext.ts'
 import { WrongNote } from './wrongNote.ts'
 
 /** 刚出现的按钮先不响应，免得连点两下跳过下一屏。 */
@@ -36,13 +37,29 @@ export function DockButton({ onClick, disabled, enter = false, tone = 'primary',
   )
 }
 
+/** 底栏一出现，正文就跟着让开。 */
+function useLift() {
+  const lift = use(LiftContext)
+  useLayoutEffect(() => lift?.play(), [lift])
+}
+
 export function Dock({ children }: { children: ReactNode }) {
+  useLift()
   return <div className="st-dock"><div className="st-dock-inner">{children}</div></div>
 }
 
-/** 答完之后的底栏：结论一句话 + 继续。 */
+/** 答完之后的底栏：结论一句话 + 继续。答对了会自己翻页，答错永远等用户点。 */
 export function ResultDock({ correct, title, children, onNext }: { correct: boolean; title?: string; children?: ReactNode; onNext: () => void }) {
   const note = use(WrongNote)
+  const { delay, go, hold } = use(AutoNextContext)
+  useLift()
+  // 切到别的应用去了：停住，免得下一题在看不见的时候开始计时。
+  const flip = useEffectEvent(() => (document.hidden ? hold() : go()))
+  useEffect(() => {
+    if (!correct || delay === null) return
+    const timer = window.setTimeout(flip, delay)
+    return () => window.clearTimeout(timer)
+  }, [correct, delay])
   return (
     <div className={`st-dock ${correct ? 'is-correct' : 'is-wrong'}`}>
       <div className="st-dock-inner">
@@ -60,11 +77,15 @@ export function ResultDock({ correct, title, children, onNext }: { correct: bool
   )
 }
 
-/** 揭晓卡：出现时滚到看得见的位置。 */
+/** 揭晓卡：出现时已经滚到看得见的位置，滚过的距离由 lift 一并补成平滑移动。 */
 export function Reveal({ tone = 'plain', title, children }: { tone?: 'plain' | 'amber'; title?: string; children: ReactNode }) {
   const ref = useRef<HTMLElement>(null)
-  useEffect(() => {
-    ref.current?.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
+  const scrolled = useRef(false)
+  useLayoutEffect(() => {
+    // 只滚一次：位移开始之后再量，位置就不准了。
+    if (scrolled.current) return
+    scrolled.current = true
+    ref.current?.scrollIntoView({ block: 'nearest' })
   }, [])
   return (
     <section ref={ref} className={`st-reveal is-${tone}`}>

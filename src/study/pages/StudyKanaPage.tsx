@@ -1,10 +1,10 @@
 import { ArrowLeft } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 
 import type { KanaItem, KanaScript } from '../../generated/content/types.ts'
 import { Ja, Segmented } from '../components/common.tsx'
 import { DetailDialog, KanaDetail } from '../components/KanaDetail.tsx'
+import { Link } from '../components/Link.tsx'
 import { StudyShell } from '../components/StudyShell.tsx'
 import { useIgnition, type Ignition } from '../hooks/useIgnition.ts'
 import { usePageTitle } from '../hooks/usePageTitle.ts'

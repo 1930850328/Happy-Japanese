@@ -1,13 +1,15 @@
 import { X } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
 
 import { BaselineResult, ExamResult } from '../components/ExamResult.tsx'
 import { BaselineIntro, ExamIntro } from '../components/ExamIntro.tsx'
 import { FirstLessonIntro } from '../components/FirstLessonIntro.tsx'
 import { ExerciseView } from '../components/exercises/ExerciseView.tsx'
 import { KanaBonus } from '../components/exercises/KanaBonus.tsx'
+import { Link } from '../components/Link.tsx'
 import { SessionResult } from '../components/SessionResult.tsx'
+import { Stage } from '../components/Stage.tsx'
 import { StudyShell } from '../components/StudyShell.tsx'
 import type { SessionOptions } from '../engine/index.ts'
 import { usePageTitle } from '../hooks/usePageTitle.ts'
@@ -16,6 +18,9 @@ import { useStudyStore } from '../hooks/useStudyStore.ts'
 import { phaseLabel, phaseNote, phaseSegments } from '../ui/phase.ts'
 import { isFirstVisit } from '../ui/route.ts'
 import { parseSessionParams } from '../ui/sessionParams.ts'
+
+/** 连对只在这几个数上提一句。 */
+const MILESTONES = [3, 5, 10]
 
 export function StudySessionPage() {
   const { key, search } = useLocation()
@@ -48,6 +53,8 @@ function Fallback({ title, note }: { title: string; note: string }) {
 function SessionRunner({ sessionKey, options, search }: { sessionKey: string; options: SessionOptions; search: string }) {
   const session = useStudySession(sessionKey, options)
   const [started, setStarted] = useState(false)
+  /** 自动翻到的是第几题。 */
+  const [autoIndex, setAutoIndex] = useState(-1)
   const isRepeatBaseline = useStudyStore((state) => state.progress.baselineAnswers.before.length > 0)
   // 人生第一课：开头先猜一句，再说今天能学到什么。
   const [isFirstLesson] = useState(() => session.plan.step === 'lesson' && session.log.length === 0 && isFirstVisit(useStudyStore.getState().progress))
@@ -62,6 +69,8 @@ function SessionRunner({ sessionKey, options, search }: { sessionKey: string; op
   const note = exercise ? phaseNote(plan, index) : ''
   const start = () => setStarted(true)
   const combo = !isTest && exercise && finished > index && !exercise.isExposure ? comboOf(session.log) : 0
+  const milestone = MILESTONES.includes(combo) ? combo : 0
+  const autoNext = () => { setAutoIndex(index + 1); session.next() }
   return (
     <main className={`st-session ${isTest ? 'is-exam' : ''}`}>
       <header className="st-bar">
@@ -71,27 +80,30 @@ function SessionRunner({ sessionKey, options, search }: { sessionKey: string; op
             <span key={at} style={{ flexGrow: segment.size }}><i style={{ width: `${(segment.done / segment.size) * 100}%` }} /></span>
           ))}
         </div>
-        <span className="st-bar-kind">{waiting && isFirstLesson ? '先猜一句' : exercise ? phaseLabel(plan, exercise) : stage === 'egg' ? '小彩蛋' : '小结'}</span>
+        {/* 连对借用题型标签的位置，进度条不会被挤动。 */}
+        <span className={`st-bar-slot ${milestone > 0 ? 'has-combo' : ''}`}>
+          <span className="st-bar-kind">{waiting && isFirstLesson ? '先猜一句' : exercise ? phaseLabel(plan, exercise) : stage === 'egg' ? '小彩蛋' : '小结'}</span>
+          {milestone > 0 && <span className="st-combo">连对 <b>{milestone}</b></span>}
+        </span>
         <span className="st-bar-count">{Math.min(index + 1, total)}/{total}</span>
       </header>
-      {combo >= 3 && <p key={combo} className="st-combo">连对 <b>{combo}</b></p>}
       {waiting ? (
-        <div className="st-stage">
+        <Stage key="start">
           {isFirstLesson ? <FirstLessonIntro plan={plan} onStart={start} /> : options.mode === 'exam' ? <ExamIntro examId={options.examId} plan={plan} onStart={start} /> : <BaselineIntro again={isRepeatBaseline} onStart={start} />}
-        </div>
+        </Stage>
       ) : exercise && (
-        <div key={exercise.id} className="st-stage">
+        <Stage key={exercise.id} guard={autoIndex === index}>
           {note && <p className="st-phase-note">{note}</p>}
-          <ExerciseView exercise={exercise} onAnswer={session.answer} onNext={session.next} />
-        </div>
+          <ExerciseView exercise={exercise} onAnswer={session.answer} onNext={session.next} onAutoNext={autoNext} />
+        </Stage>
       )}
-      {stage === 'egg' && plan.easterEgg && <div className="st-stage"><KanaBonus egg={plan.easterEgg} onNext={session.next} /></div>}
+      {stage === 'egg' && plan.easterEgg && <Stage key="egg" guard={autoIndex === index}><KanaBonus egg={plan.easterEgg} onNext={session.next} /></Stage>}
       {stage === 'result' && (
-        <div className="st-stage">
+        <Stage key="result" guard={autoIndex === index}>
           {outcome?.kind === 'exam' ? <ExamResult outcome={outcome} />
             : outcome?.kind === 'baseline' ? <BaselineResult stage={outcome.stage} session={session} />
             : <SessionResult session={session} options={options} search={search} />}
-        </div>
+        </Stage>
       )}
     </main>
   )

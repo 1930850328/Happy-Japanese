@@ -1,10 +1,11 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useCallback, useState, type ReactNode } from 'react'
 
 import type { KanaItem } from '../../generated/content/types.ts'
 import { levelOf, romajiLabel } from '../engine/index.ts'
 import { useStudyStore } from '../hooks/useStudyStore.ts'
+import { dragToClose } from '../ui/dragToClose.ts'
 import { Ja, LevelTag, SpeakButton } from './common.tsx'
 
 export const ItemLevel = ({ id }: { id: string }) => <LevelTag level={useStudyStore((state) => levelOf(state.progress, id))} />
@@ -26,13 +27,17 @@ export function KanaDetail({ item, lit = false, children }: { item: KanaItem; li
   )
 }
 
+/** 底部弹层：点空白、点叉、按 Esc，或者往下拖着关。 */
 export function DetailDialog({ title, trigger, children }: { title: string; trigger: ReactNode; children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  const attach = useCallback((sheet: HTMLDivElement | null) => (sheet ? dragToClose(sheet, () => setOpen(false)) : undefined), [])
   return (
-    <Dialog.Root>
+    <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="st-overlay" />
-        <Dialog.Content className="st-root st-sheet" aria-describedby={undefined}>
+        <Dialog.Content ref={attach} className="st-root st-sheet" aria-describedby={undefined}>
+          <span className="st-sheet-grip" aria-hidden />
           <Dialog.Title className="st-sr">{title}</Dialog.Title>
           {children}
           <Dialog.Close className="st-icon-btn st-sheet-close" aria-label="关闭"><X size={20} aria-hidden /></Dialog.Close>

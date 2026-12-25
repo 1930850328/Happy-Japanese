@@ -1,11 +1,12 @@
 import { ArrowRight, Volume2 } from 'lucide-react'
-import { useState, type ElementType, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { use, useState, type CSSProperties, type ElementType, type ReactNode } from 'react'
 
 import type { LevelCounts, MasteryLevel } from '../engine/index.ts'
 import { LEVEL_LABEL } from '../ui/labels.ts'
 import { sessionUrl } from '../ui/sessionParams.ts'
 import { speakJa } from '../utils/speech.ts'
+import { AutoNextContext } from './exercises/autoNext.ts'
+import { Link } from './Link.tsx'
 
 /** 日文文本：标 lang，让系统选对日文字形。 */
 export function Ja({ as: Tag = 'span', className = '', serif = false, children }: { as?: ElementType; className?: string; serif?: boolean; children: ReactNode }) {
@@ -15,10 +16,11 @@ export function Ja({ as: Tag = 'span', className = '', serif = false, children }
 /** 可选朗读。设备没有日语语音时按钮变淡，不弹错。 */
 export function SpeakButton({ text, label = '听一下发音' }: { text: string; label?: string }) {
   const [silent, setSilent] = useState(false)
+  const { hold } = use(AutoNextContext)
   const hint = silent ? '这台设备没有日语语音' : label
   return (
     <button type="button" data-quiet className={`st-icon-btn ${silent ? 'is-silent' : ''}`} aria-label={hint} title={hint}
-      onClick={() => void speakJa(text).then((ok) => setSilent(!ok))}>
+      onClick={() => { hold(); void speakJa(text).then((ok) => setSilent(!ok)) }}>
       <Volume2 size={20} aria-hidden />
     </button>
   )
@@ -73,7 +75,7 @@ export interface TabItem<T extends string | number> {
   note?: string
 }
 
-/** 单选切换条。 */
+/** 单选切换条。tabs 等分宽度，红线按第几格滑过去。 */
 export function Segmented<T extends string | number>({ items, value, onChange, label, variant = 'tabs' }: {
   items: readonly TabItem<T>[]
   value: T
@@ -82,7 +84,7 @@ export function Segmented<T extends string | number>({ items, value, onChange, l
   variant?: 'tabs' | 'pills'
 }) {
   return (
-    <div className={`st-${variant}`} role="group" aria-label={label}>
+    <div className={`st-${variant}`} role="group" aria-label={label} style={{ '--n': items.length, '--at': items.findIndex((item) => item.value === value) } as CSSProperties}>
       {items.map((item) => (
         <button key={item.value} type="button" aria-pressed={item.value === value} onClick={() => onChange(item.value)}>
           <span>{item.label}</span>

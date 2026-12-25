@@ -1,7 +1,7 @@
-import { ArrowLeft, ArrowRight, Download, Upload, Vibrate, Volume2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ChevronsRight, Download, Upload, Vibrate, Volume2 } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
 
+import { Link } from '../components/Link.tsx'
 import { StudyShell } from '../components/StudyShell.tsx'
 import { importProgressJson, PRESETS, type UserProgressState } from '../engine/index.ts'
 import { usePageTitle } from '../hooks/usePageTitle.ts'
@@ -27,21 +27,23 @@ export function StudySettingsPage() {
   )
 }
 
-/** 开关打开的那一下，就按新设置给一次反馈。 */
+/** 震动和音效：开关打开的那一下，就按新设置给一次反馈。 */
 function Touch() {
-  const { vibrate, sound, toggle } = useFeelPrefs()
+  const { vibrate, sound, autoNext, toggle } = useFeelPrefs()
   const rows = [
     { key: 'vibrate', on: vibrate, icon: Vibrate, label: '震动', show: canVibrate() },
     { key: 'sound', on: sound, icon: Volume2, label: '音效', show: true },
+    { key: 'autoNext', on: autoNext, icon: ChevronsRight, label: '答对自动下一题', show: true },
   ] as const
   return (
     <section className="st-setting">
       <h2>手感</h2>
       <div className="st-switches">
         {rows.filter((row) => row.show).map(({ key, on, icon: Icon, label }) => (
-          <button key={key} type="button" role="switch" aria-checked={on} onClick={() => { toggle(key); feel('right') }}><Icon size={20} aria-hidden /><b>{label}</b><i aria-hidden /></button>
+          <button key={key} type="button" role="switch" aria-checked={on} onClick={() => { toggle(key); if (key !== 'autoNext') feel('right') }}><Icon size={20} aria-hidden /><b>{label}</b><i aria-hidden /></button>
         ))}
       </div>
+      <p className="st-fine">答错了，或者点了喇叭，会停下来等你。</p>
     </section>
   )
 }

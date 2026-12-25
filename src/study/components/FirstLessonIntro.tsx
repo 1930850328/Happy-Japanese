@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { use, useState } from 'react'
 
 import { contentRepo as repo, FIRST_LESSON_WORDS, type SessionPlan } from '../engine/index.ts'
 import { feel } from '../ui/feel.ts'
+import { LiftContext } from '../ui/lift.ts'
 import { Ja, SpeakButton } from './common.tsx'
 import { Dock, DockButton } from './exercises/Dock.tsx'
 
@@ -11,6 +12,7 @@ const TRIAL_SENTENCE_ID = 'sk_021_2'
 /** 第 1 课开头：先掉一次坑，再说清楚这一课学哪几个字、学完能读什么。 */
 export function FirstLessonIntro({ plan, onStart }: { plan: SessionPlan; onStart: () => void }) {
   const [picked, setPicked] = useState<string | null>(null)
+  const lift = use(LiftContext)
   const sentence = repo.sentenceById.get(TRIAL_SENTENCE_ID)
   if (!sentence) return null
   const { ja, zh, contrast_ja: contrastJa, contrast_zh: contrastZh, evidence_span: key } = sentence
@@ -26,7 +28,7 @@ export function FirstLessonIntro({ plan, onStart }: { plan: SessionPlan; onStart
             <>
               <p className="st-prompt">这句是什么意思？没学过也猜一下</p>
               <div className="st-trial-options">
-                {[contrastZh, zh].map((option) => <button key={option} type="button" onClick={() => { setPicked(option); feel(option === zh ? 'right' : 'select') }}>{option}</button>)}
+                {[contrastZh, zh].map((option) => <button key={option} type="button" onClick={() => { lift?.capture(); setPicked(option); feel(option === zh ? 'right' : 'select') }}>{option}</button>)}
               </div>
             </>
           ) : (

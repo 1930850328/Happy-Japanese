@@ -1,8 +1,8 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react'
-import { Link } from 'react-router-dom'
 
 import { BaselineOffer, MasteryCounts } from '../components/common.tsx'
 import { StationRoad } from '../components/home/StationRoad.tsx'
+import { Link } from '../components/Link.tsx'
 import { StudyShell } from '../components/StudyShell.tsx'
 import { usePageTitle } from '../hooks/usePageTitle.ts'
 import { useDashboardStats, useStudyStore } from '../hooks/useStudyStore.ts'
