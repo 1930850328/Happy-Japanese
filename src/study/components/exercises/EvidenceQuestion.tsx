@@ -42,7 +42,7 @@ export function EvidenceQuestion({ exercise, verdict, onAnswer, onNext, children
   const done = evidence.result !== null && !isExam
   return (
     <>
-      <div className="st-body">
+      <div className="st-body is-ask">
         {meaningStep && (
           <ol className="st-steps">
             <li aria-current={judging ? 'step' : undefined}>1 判意思</li>

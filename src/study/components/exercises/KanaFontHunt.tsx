@@ -35,7 +35,7 @@ export function KanaFontHunt({ exercise, onAnswer, onNext }: ExerciseProps<KanaF
 
   return (
     <>
-      <div className="st-body is-centered">
+      <div className="st-body is-centered is-ask">
         <p className="st-prompt is-strong">在招牌里{exercise.promptZh}</p>
         <div className="st-hunt-aid">
           <p className="st-found" role="status">已找到 <b>{found}</b>/{total}</p>

@@ -28,7 +28,7 @@ export function KanaConfusableDuel({ exercise, onAnswer, onNext }: ExerciseProps
   const revealed = isExam ? null : picked
   return (
     <>
-      <div className="st-body is-centered">
+      <div className="st-body is-centered is-ask">
         <div className="st-duel-head">
           {exercise.isKanjiLookalike ? <span className="st-badge is-amber">假名撞汉字</span> : <span className="st-badge">长得很像</span>}
           {!isExam && <Stopwatch elapsed={elapsed} stoppedMs={picked?.ms ?? null} limitMs={exercise.timeLimitMs} />}

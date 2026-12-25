@@ -11,7 +11,7 @@ export function VocabHiraganaRecall({ exercise, onAnswer, onNext }: ExerciseProp
   const done = picked !== null
   return (
     <>
-      <div className="st-body">
+      <div className="st-body is-ask">
         <p className="st-prompt">{exercise.promptZh}</p>
         <div className="st-paper"><ExampleSentence large exercise={exercise} done={done} /></div>
         <MeaningChoices exercise={exercise} onAnswer={onAnswer} onDone={setPicked} />

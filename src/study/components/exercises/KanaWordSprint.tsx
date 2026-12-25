@@ -68,7 +68,7 @@ export function KanaWordSprint({ exercise, onAnswer, onNext }: ExerciseProps<Kan
   const wrong = attempts.filter((item) => !item.correct).length
   return (
     <>
-      <div className="st-body is-centered">
+      <div className={`st-body is-centered ${!finished || isExam ? 'is-ask' : ''}`}>
         {words.length > 1 && <div className="st-sprint-dots" role="img" aria-label={`第 ${at + 1} 个，共 ${words.length} 个`}>
           {words.map((item, index) => {
             const attempt = attempts[index] as Attempt | undefined

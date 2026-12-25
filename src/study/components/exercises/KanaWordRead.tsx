@@ -16,7 +16,7 @@ export function KanaWordRead({ exercise, onAnswer, onNext }: ExerciseProps<KanaW
   const parts = missed.length > 0 ? exercise.surface.split(missed[0].char) : [exercise.surface]
   return (
     <>
-      <div className="st-body is-centered">
+      <div className="st-body is-centered is-ask">
         <p className="st-prompt">{exercise.promptZh}</p>
         <div className="st-word-read">
           <Ja serif as="p" className={`st-fill-word ${exercise.surface.length > 5 ? 'is-long' : ''}`}>

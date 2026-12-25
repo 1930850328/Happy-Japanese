@@ -14,7 +14,7 @@ export function ExamIntro({ examId, plan, onStart }: { examId: ExamId; plan: Ses
   const { titleZh, parts, passRatio } = EXAMS[examId]
   return (
     <>
-      <div className="st-body st-exam-intro">
+      <div className="st-body is-centered st-exam-intro">
         <h1>{titleZh}</h1>
         <p className="st-lead">{plan.exercises.length} 题，对 {Math.round(passRatio * 100)}% 算过。</p>
         <ul className="st-exam-parts">
@@ -37,7 +37,7 @@ export function ExamIntro({ examId, plan, onStart }: { examId: ExamId; plan: Ses
 export function BaselineIntro({ again, onStart }: { again: boolean; onStart: () => void }) {
   return (
     <>
-      <div className="st-body st-exam-intro">
+      <div className="st-body is-centered st-exam-intro">
         <h1>{again ? '还是那 3 句话' : '学之前，先留个底'}</h1>
         <p className="st-lead">{again ? '和学之前一模一样，看看这次能对几句。' : '3 句话，看不懂很正常，凭感觉猜就行。'}</p>
         <ul className="st-rules">

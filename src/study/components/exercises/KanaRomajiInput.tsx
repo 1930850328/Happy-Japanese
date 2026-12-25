@@ -34,7 +34,7 @@ export function KanaRomajiInput({ exercise, onAnswer, onNext }: ExerciseProps<Ka
   const others = exercise.acceptedRomaji.filter((item) => item !== exercise.romaji)
   return (
     <>
-      <div className="st-body is-centered">
+      <div className="st-body is-centered is-ask">
         <p className="st-prompt">点一块读音，或者直接打字</p>
         <div className="st-big-kana">
           <Ja serif>{exercise.char}</Ja>
