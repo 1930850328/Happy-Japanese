@@ -1,6 +1,5 @@
 import { ArrowRight, ChevronDown } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
 
 import type { KanaScript } from '../../../generated/content/types.ts'
 import { contentRepo as repo, type LevelCounts, type StationStats } from '../../engine/index.ts'
@@ -8,6 +7,7 @@ import { useDashboardStats } from '../../hooks/useStudyStore.ts'
 import { KANA_DRILLS, READING_LEVELS, TIER_LABEL, TIERS } from '../../ui/labels.ts'
 import { sessionUrl } from '../../ui/sessionParams.ts'
 import { Ja, ProgressLine } from '../common.tsx'
+import { Link } from '../Link.tsx'
 
 /** 一站里能自由挑选的全部内容。 */
 export function StationPicker({ stationId, nextGroupId }: { stationId: StationStats['id']; nextGroupId?: string }) {

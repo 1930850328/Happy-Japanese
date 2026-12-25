@@ -1,10 +1,10 @@
-import { Link } from 'react-router-dom'
 
 import type { KanaScript } from '../../generated/content/types.ts'
 import { useIgnition } from '../hooks/useIgnition.ts'
 import { useStudyStore } from '../hooks/useStudyStore.ts'
 import { litIds } from '../ui/kanaChart.ts'
 import { KanaSheet } from './KanaSheet.tsx'
+import { Link } from './Link.tsx'
 
 /** 学完一课或考过一站：当着面把新学会的字点亮。 */
 export function LitSheet({ script }: { script: KanaScript }) {

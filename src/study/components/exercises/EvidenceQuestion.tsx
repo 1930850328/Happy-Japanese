@@ -1,9 +1,10 @@
-import { useState, type ReactNode } from 'react'
+import { use, useState, type ReactNode } from 'react'
 
 import type { EvidenceFields, ExercisePhase, MeaningStep } from '../../engine/index.ts'
 import type { AnswerInput } from '../../hooks/useStudyStore.ts'
 import { useReactionTimer } from '../../hooks/useReactionTimer.ts'
 import { feel } from '../../ui/feel.ts'
+import { LiftContext } from '../../ui/lift.ts'
 import { SpeakButton } from '../common.tsx'
 import { ChoiceGrid } from './ChoiceGrid.tsx'
 import { Dock, DockButton, ResultDock } from './Dock.tsx'
@@ -34,6 +35,7 @@ export function EvidenceQuestion({ exercise, verdict, onAnswer, onNext, children
 }) {
   const { meaningStep } = exercise
   const isExam = exercise.phase === 'exam'
+  const lift = use(LiftContext)
   const [picked, setPicked] = useState<number | null>(null)
   const elapsed = useReactionTimer()
   const meaningRight = !meaningStep || picked === meaningStep.correctIndex
@@ -63,6 +65,7 @@ export function EvidenceQuestion({ exercise, verdict, onAnswer, onNext, children
         {judging ? (
           <ChoiceGrid layout="list" options={meaningStep.options.map((text, index) => ({ id: String(index), text }))}
             answerId={String(meaningStep.correctIndex)} picked={null} onPick={(id) => {
+              lift?.capture()
               setPicked(Number(id))
               feel(isExam ? 'select' : Number(id) === meaningStep.correctIndex ? 'right' : 'wrong')
             }} />

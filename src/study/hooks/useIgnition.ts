@@ -32,6 +32,8 @@ export interface Ignition {
   freshCount: number
   /** 到这一刻为止亮了几个，跟着动画往上数。 */
   shown: number
+  /** 刚把最后一个点亮，数字落定。 */
+  settled: boolean
   /** 这个字等多久亮；早就亮着的返回 undefined。 */
   delayOf(id: string): number | undefined
 }
@@ -59,5 +61,5 @@ export function useIgnition(litIds: readonly string[]): Ignition {
     return () => timers.forEach((timer) => window.clearTimeout(timer))
   }, [fresh])
   const order = useMemo(() => new Map(fresh.map((id, at) => [id, START_MS + at * gapOf(fresh.length)])), [fresh])
-  return { freshCount: fresh.length, shown: litIds.length - fresh.length + done, delayOf: (id) => order.get(id) }
+  return { freshCount: fresh.length, shown: litIds.length - fresh.length + done, settled: fresh.length > 0 && done === fresh.length, delayOf: (id) => order.get(id) }
 }

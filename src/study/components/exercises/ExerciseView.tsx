@@ -1,6 +1,11 @@
+import { use, useState } from 'react'
+
 import type { Exercise } from '../../engine/index.ts'
 import type { AnswerInput } from '../../hooks/useStudyStore.ts'
+import { useFeelPrefs } from '../../ui/feel.ts'
+import { LiftContext } from '../../ui/lift.ts'
 import { wrongNote } from '../../ui/phase.ts'
+import { AUTO_NEXT_MS, AutoNextContext } from './autoNext.ts'
 import { KanaChoice } from './KanaChoice.tsx'
 import { KanaConfusableDuel } from './KanaConfusableDuel.tsx'
 import { KanaFontHunt } from './KanaFontHunt.tsx'
@@ -29,13 +34,30 @@ interface ViewProps {
 /** 看得清自己选了什么，又不打断节奏。 */
 const EXAM_PAUSE_MS = 240
 
-/** 考试答完不揭晓，自动进下一题；平时由各题型自己给出讲解和「继续」。 */
-export function ExerciseView({ exercise, onAnswer, onNext }: ViewProps) {
-  const answer = exercise.phase !== 'exam' ? onAnswer : (input: AnswerInput) => {
+/** 考试答完不揭晓，自动进下一题；平时由各题型自己给出讲解和「继续」，答对的字和词停一下也自动翻。 */
+export function ExerciseView({ exercise, onAnswer, onNext, onAutoNext }: ViewProps & { onAutoNext: () => void }) {
+  const lift = use(LiftContext)
+  const autoNext = useFeelPrefs((prefs) => prefs.autoNext)
+  const [answered, setAnswered] = useState(false)
+  const [held, setHeld] = useState(false)
+  const isExam = exercise.phase === 'exam'
+  const answer = (input: AnswerInput) => {
+    lift?.capture()
+    setAnswered(true)
     onAnswer(input)
-    window.setTimeout(onNext, EXAM_PAUSE_MS)
+    if (isExam) window.setTimeout(onNext, EXAM_PAUSE_MS)
   }
-  return <WrongNote value={wrongNote(exercise)}><KindView exercise={exercise} onAnswer={answer} onNext={onNext} /></WrongNote>
+  const auto = {
+    delay: autoNext && !isExam && !held ? (AUTO_NEXT_MS[exercise.kind] ?? null) : null,
+    go: onAutoNext,
+    // 作答前听发音不算「想多看一会儿」。
+    hold: () => { if (answered) setHeld(true) },
+  }
+  return (
+    <WrongNote value={wrongNote(exercise)}>
+      <AutoNextContext value={auto}><KindView exercise={exercise} onAnswer={answer} onNext={onNext} /></AutoNextContext>
+    </WrongNote>
+  )
 }
 
 /** 题型 → 组件。引擎新增题型而这里没接上时，类型检查会直接报错。 */

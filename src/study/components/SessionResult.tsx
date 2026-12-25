@@ -1,6 +1,5 @@
 import { ArrowRight } from 'lucide-react'
 import type { CSSProperties } from 'react'
-import { Link } from 'react-router-dom'
 
 import { contentRepo, EXAMS, type SessionOptions } from '../engine/index.ts'
 import { useFinishCue } from '../hooks/useFinishCue.ts'
@@ -11,6 +10,7 @@ import { BASE_KANA_IDS } from '../ui/kanaChart.ts'
 import { examUrl, findNextStep } from '../ui/route.ts'
 import { sessionUrl } from '../ui/sessionParams.ts'
 import { Ja, LevelTag, RestTip } from './common.tsx'
+import { Link } from './Link.tsx'
 import { LitSheet } from './LitSheet.tsx'
 
 const SHOWN_ITEMS = 12

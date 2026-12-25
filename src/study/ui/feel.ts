@@ -10,6 +10,8 @@ export type Feel = 'tap' | 'select' | 'right' | 'wrong' | 'light' | 'finish'
 interface FeelPrefs {
   vibrate: boolean
   sound: boolean
+  /** 答对后停一下，自动进下一题。 */
+  autoNext: boolean
 }
 
 const STORAGE_KEY = 'happy-japanese.study.feel.v1'
@@ -17,9 +19,9 @@ const STORAGE_KEY = 'happy-japanese.study.feel.v1'
 function loadPrefs(): FeelPrefs {
   try {
     const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '{}') as Partial<FeelPrefs> | null
-    return { vibrate: saved?.vibrate !== false, sound: saved?.sound !== false }
+    return { vibrate: saved?.vibrate !== false, sound: saved?.sound !== false, autoNext: saved?.autoNext !== false }
   } catch {
-    return { vibrate: true, sound: true }
+    return { vibrate: true, sound: true, autoNext: true }
   }
 }
 
@@ -27,9 +29,9 @@ export const useFeelPrefs = create<FeelPrefs & { toggle(key: keyof FeelPrefs): v
   ...loadPrefs(),
   toggle: (key) => {
     set({ [key]: !get()[key] })
-    const { vibrate, sound } = get()
+    const { vibrate, sound, autoNext } = get()
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ vibrate, sound }))
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ vibrate, sound, autoNext }))
     } catch {
       // 存不下就只在这次打开时有效。
     }

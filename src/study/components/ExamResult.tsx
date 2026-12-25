@@ -1,5 +1,3 @@
-import { Award } from 'lucide-react'
-import { Link } from 'react-router-dom'
 
 import { EXAMS, STATIONS, type ExamEvaluation, type ExamSubMetric } from '../engine/index.ts'
 import { useDashboardStats, useStudyStore, type BaselineStage, type ExamOutcome } from '../hooks/useStudyStore.ts'
@@ -9,6 +7,7 @@ import { describeItem, formatSeconds, STATION_GOAL } from '../ui/labels.ts'
 import { canCompareBaseline, drillUrl } from '../ui/route.ts'
 import { sessionUrl } from '../ui/sessionParams.ts'
 import { BaselineOffer, Ja } from './common.tsx'
+import { Link } from './Link.tsx'
 import { LitSheet } from './LitSheet.tsx'
 
 const SHOWN_WEAK = 12
@@ -48,7 +47,7 @@ export function ExamResult({ outcome }: { outcome: ExamOutcome }) {
           <p className="st-score-number"><b>{scorePercent}</b>分<small>{correct} / {total} 题</small></p>
         </div>
         {evaluation.reflexBadge && evaluation.confusableAvgRtMs !== null && (
-          <p className="st-honor"><Award size={26} aria-hidden /><span><b>条件反射</b>长得像的字，平均 {formatSeconds(evaluation.confusableAvgRtMs)} 就认出来了</span></p>
+          <p className="st-honor"><Ja className="st-honor-seal" serif><span aria-hidden>速</span></Ja><b>条件反射</b><span>长得像的字，平均 {formatSeconds(evaluation.confusableAvgRtMs)}认出</span></p>
         )}
         <ul className="st-metrics" aria-label="分项成绩">
           {subMetrics.map((metric) => {

@@ -1,12 +1,13 @@
 import { ArrowRight, Award, Check, ChevronDown } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 
 import { EXAMS, STATIONS, type StationStats } from '../../engine/index.ts'
 import { useDashboardStats, useStudyStore } from '../../hooks/useStudyStore.ts'
 import { STATION_GOAL } from '../../ui/labels.ts'
 import { drillUrl, examUrl, findNextStep, type NextStep } from '../../ui/route.ts'
 import { sessionUrl } from '../../ui/sessionParams.ts'
+import { Link } from '../Link.tsx'
 import { StationPicker } from './StationPicker.tsx'
 
 /** 4 站纵向主线。只展开正在学的那一站；其余收起，但随时能点开，没有锁。 */

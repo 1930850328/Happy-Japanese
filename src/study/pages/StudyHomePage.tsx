@@ -1,10 +1,10 @@
 import { ArrowRight, ChevronRight, Settings } from 'lucide-react'
 import { useMemo, useState, type CSSProperties } from 'react'
-import { Link } from 'react-router-dom'
 
 import type { KanaScript } from '../../generated/content/types.ts'
 import { BaselineOffer, Ja, RestTip } from '../components/common.tsx'
 import { KanaSheet } from '../components/KanaSheet.tsx'
+import { Link } from '../components/Link.tsx'
 import { StudyShell } from '../components/StudyShell.tsx'
 import { contentRepo as repo, curriculumOf, STATIONS, type DashboardStats, type SessionPlan, type StationStats } from '../engine/index.ts'
 import { useIgnition } from '../hooks/useIgnition.ts'
