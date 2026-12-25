@@ -13,7 +13,7 @@ export function KanaWordFill({ exercise, onAnswer, onNext }: ExerciseProps<KanaW
   const correct = picked === exercise.answerId
   return (
     <>
-      <div className="st-body is-centered">
+      <div className="st-body is-centered is-ask">
         <p className="st-prompt">把缺的假名补上</p>
         <div className="st-paper st-fill">
           <p className="st-fill-meaning">{exercise.meaningZh}</p>

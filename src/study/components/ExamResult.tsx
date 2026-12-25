@@ -41,7 +41,7 @@ export function ExamResult({ outcome }: { outcome: ExamOutcome }) {
   const skipped = passed && !outcome.passedBefore ? stats.stations.slice(0, STATIONS.findIndex((station) => station.examId === examId)).filter((station) => !station.exam?.passed) : []
   return (
     <>
-      <div className="st-body st-result">
+      <div className="st-body is-centered st-result">
         {litScript && <LitSheet script={litScript} />}
         <div className={`st-score ${passed ? 'is-passed' : ''}`}>
           <div><h1>{title}</h1><p>{note}</p></div>
@@ -115,7 +115,7 @@ export function BaselineResult({ stage, session }: { stage: BaselineStage; sessi
   const first = stage === 'before'
   return (
     <>
-      <div className="st-body st-result">
+      <div className="st-body is-centered st-result">
         <h1>{first ? '底子留好了' : '前后对比'}</h1>
         {first ? (
           <>

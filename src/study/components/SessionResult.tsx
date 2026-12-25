@@ -57,7 +57,7 @@ export function SessionResult({ session, options, search }: { session: StudySess
   const { exam, station, stationNo } = findNextStep(stats, progress)
   return (
     <>
-      <div className="st-body st-result">
+      <div className="st-body is-centered st-result">
         {newlyLit.length > 0 && <LitSheet script={contentRepo.kanaById.get(newlyLit[0])?.script ?? 'hiragana'} />}
         <h1>{plan.isComeback ? '热身完成' : plan.step === 'consolidation' ? '巩固完了' : options.mode === 'weakness_drill' ? '补弱做完了' : '这一课学完了'}</h1>
         <p className="st-result-title">{options.mode === 'weakness_drill' ? EXAMS[options.examId].titleZh : plan.titleZh}</p>

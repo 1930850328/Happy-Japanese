@@ -12,7 +12,7 @@ export function VocabFalseFriendTrap({ exercise, onAnswer, onNext }: ExercisePro
   const { flipCard, reveal } = exercise
   return (
     <>
-      <div className="st-body">
+      <div className="st-body is-ask">
         <p className="st-prompt">{exercise.promptZh}</p>
         <div className="st-paper st-friend">
           <Ja serif as="p" className="st-friend-word">{exercise.surface}</Ja>

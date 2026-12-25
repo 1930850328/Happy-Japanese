@@ -28,6 +28,8 @@
   --st-amber-wash: #fcf1df;
   --st-indigo: #2f4b7c;
   --st-faint: #c4bdae;
+  /* 屏高的 1%。旧手机浏览器和 App 内置浏览器不认识 dvh，会把整条高度丢掉、页面缩成上半屏，所以高度一律用它来算。 */
+  --vh: 1vh;
   --st-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --st-sans-jp: 'Noto Sans JP', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Noto Sans CJK JP', sans-serif;
   --st-serif-jp: 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
@@ -38,8 +40,11 @@
   line-height: 1.6;
   -webkit-tap-highlight-color: transparent;
 }
-.st-root:not(.st-sheet) { min-height: 100dvh; overflow-x: clip; }
+@supports (height: 1dvh) { .st-root { --vh: 1dvh; } }
+.st-root:not(.st-sheet) { min-height: calc(100 * var(--vh)); overflow-x: clip; }
 body:has(.st-root) { background: #fbf9f5; }
+/* 全站的 100vh 不扣手机浏览器的地址栏，会比真正看得见的高，整页能被多推上去一截。 */
+:is(body, #root):has(.st-root) { min-height: 0; }
 
 .st-root :is(h1, h2, h3, p, ul, ol, dl, dd) { margin: 0; padding: 0; }
 .st-root :is(ul, ol) { list-style: none; }
@@ -52,7 +57,7 @@ body:has(.st-root) { background: #fbf9f5; }
 .st-ja-serif { font-family: var(--st-serif-jp); font-weight: 500; }
 .st-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .st-loading, .st-empty { padding: 48px 20px; text-align: center; color: var(--st-soft); }
-.st-loading { min-height: 100dvh; display: grid; place-items: center; }
+.st-loading { min-height: calc(100 * var(--vh)); display: grid; place-items: center; }
 .st-save-warning { padding: 10px 20px !important; text-align: center; font-size: 14px; color: var(--st-amber); background: var(--st-amber-wash); }
 .st-fine { font-size: 14px; color: var(--st-soft); }
 .st-fine a { text-decoration: underline; text-underline-offset: 3px; }
@@ -142,7 +147,7 @@ body:has(.st-root) { background: #fbf9f5; }
 .st-kept { margin-top: 14px !important; font-size: 14px; color: var(--st-green); }
 
 /* ------------------------------------------------ 首页 */
-.st-hub { display: flex; flex-direction: column; min-height: calc(100dvh - 68px - env(safe-area-inset-bottom)); padding-block: calc(6px + env(safe-area-inset-top)) 4px; }
+.st-hub { display: flex; flex-direction: column; min-height: calc(100 * var(--vh) - 68px - env(safe-area-inset-bottom)); padding-block: calc(6px + env(safe-area-inset-top)) 4px; }
 .st-hub-head { flex: none; display: flex; align-items: center; justify-content: space-between; }
 .st-hub-head h1 { font-size: 16px; line-height: 1.4; font-weight: 500; }
 .st-hub-head .st-icon-btn { margin-right: -11px; }
@@ -223,7 +228,7 @@ body:has(.st-root) { background: #fbf9f5; }
 }
 
 /* ------------------------------------------------ 练习：外框 */
-.st-session { position: relative; overflow: clip; height: 100dvh; max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; }
+.st-session { position: relative; overflow: clip; height: calc(100 * var(--vh)); max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; }
 .st-bar { flex: none; display: flex; align-items: center; gap: 10px; padding: calc(6px + env(safe-area-inset-top)) 20px 6px 8px; }
 .st-bar-track { flex: 1; min-width: 40px; display: flex; gap: 3px; }
 .st-bar-track > span { flex: 1 1 0; height: 4px; border-radius: 2px; overflow: hidden; background: var(--st-line); }
@@ -235,7 +240,7 @@ body:has(.st-root) { background: #fbf9f5; }
 .is-exam .st-stage { animation: none; }
 .st-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 16px; padding: 12px 20px 24px; }
 .st-body > * { flex: none; }
-.st-body.is-centered::before, .st-body.is-centered::after { content: ''; flex: 1 1 0; }
+.st-body:is(.is-centered, .is-ask)::before, .st-body:is(.is-centered, .is-ask)::after { content: ''; flex: 1 1 0; }
 .st-prompt { font-size: 15px; color: var(--st-soft); }
 .st-prompt.is-strong { font-size: 20px; line-height: 1.5; font-weight: 700; color: var(--st-ink); }
 .st-question { font-size: 22px; line-height: 1.45; }
@@ -601,7 +606,7 @@ body:has(.st-root) { background: #fbf9f5; }
 .st-count small { font-size: 14px; color: var(--st-soft); }
 .st-count .st-count-script { order: 1; margin-left: auto; }
 .st-map { display: grid; grid-template-columns: repeat(11, 1fr); margin-inline: -6px; }
-.st-map i { display: grid; place-items: center; height: clamp(26px, 4.9dvh, 42px); font-family: var(--st-serif-jp); font-weight: 500; font-size: clamp(18px, 5.4vw, 25px); line-height: 1; color: var(--st-faint); }
+.st-map i { display: grid; place-items: center; height: clamp(26px, 4.9 * var(--vh), 42px); font-family: var(--st-serif-jp); font-weight: 500; font-size: clamp(18px, 5.4vw, 25px); line-height: 1; color: var(--st-faint); }
 .st-map i.is-next { color: var(--st-red); }
 @media (max-height: 700px) {
   .st-home-map { gap: 8px; padding-block: 0 10px; }
@@ -706,7 +711,7 @@ body:has(.st-root) { background: #fbf9f5; }
 .st-kana-tile.is-solid { border-bottom-color: var(--st-green); }
 .st-kana-tile.is-rare { border: 1px dashed var(--st-line-strong); background: none; color: var(--st-soft); }
 .st-overlay { position: fixed; inset: 0; z-index: 40; background: rgba(28, 27, 24, 0.38); animation: st-fade 160ms ease both; }
-.st-sheet { position: fixed; z-index: 41; inset: auto 0 0; max-height: 80dvh; overflow-y: auto; padding: 22px 20px calc(28px + env(safe-area-inset-bottom)); border-radius: 18px 18px 0 0; outline: 0; animation: st-rise 240ms ease both; }
+.st-sheet { position: fixed; z-index: 41; inset: auto 0 0; max-height: calc(80 * var(--vh)); overflow-y: auto; padding: 22px 20px calc(28px + env(safe-area-inset-bottom)); border-radius: 18px 18px 0 0; outline: 0; animation: st-rise 240ms ease both; }
 .st-sheet-close { position: absolute !important; right: 10px; top: 10px; }
 .st-kana-detail { display: grid; gap: 10px; }
 .st-kana-detail-head { display: flex; align-items: center; gap: 20px; }
@@ -785,4 +790,75 @@ body:has(.st-root) { background: #fbf9f5; }
   .st-lib-list.is-two { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; }
   .st-sheet { inset: 50% auto auto 50%; width: 440px; transform: translate(-50%, -50%); border-radius: 18px; animation-name: st-fade; }
   .st-choice { min-height: 84px; }
+}
+
+/* ------------------------------------------------ 手机竖屏：把整屏用满 */
+/* 题干在上、要认的内容居中、要点的贴着拇指。尺寸跟着屏高走：长屏放大，小屏收紧；内容多了照常滚动。 */
+@media (max-width: 759px) {
+  .st-body { gap: clamp(12px, 1.9 * var(--vh), 18px); padding-block: clamp(8px, 1.6 * var(--vh), 16px) clamp(16px, 2.6 * var(--vh), 24px); }
+  .st-body:last-child { padding-bottom: calc(clamp(18px, 4.6 * var(--vh), 44px) + env(safe-area-inset-bottom)); }
+  .st-body.is-ask::before, .st-body.is-ask::after { content: none; }
+  .st-body.is-ask > :is(.st-big-kana, .st-word-read, .st-sprint-word) { margin-block: auto; }
+  .st-body.is-ask > .st-choices { margin-top: auto; }
+
+  /* 一张大纸：多出来的高度归它，字落在纸中央。 */
+  .st-body > .st-paper { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; }
+  .st-body > .st-paper > :is(.st-icon-btn, .st-text-btn, .st-forms) { align-self: center; }
+  .st-evidence.is-large { font-size: clamp(25px, 7.4vw, 32px); }
+  .st-example.is-large > .st-ja-serif { font-size: clamp(28px, 8.2vw, 36px); }
+
+  .st-choice { min-height: clamp(62px, 10.8 * var(--vh), 100px); }
+  .is-list .st-choice { min-height: clamp(52px, 7.8 * var(--vh), 72px); }
+  /* 答完了：选项收紧，把地方让给讲解。 */
+  .is-ask:not(:last-child) > .is-list .st-choice { min-height: 52px; }
+  .st-keypad button { min-height: clamp(48px, 7.4 * var(--vh), 68px); }
+  .st-body > .st-choices.is-duel { margin-top: 0; }
+  .is-ask > .st-duel-head + .st-prompt { margin-block: auto; }
+  .is-duel .st-choice { min-height: clamp(180px, 46 * var(--vh), 430px); font-size: clamp(104px, 34vw, 150px); }
+  .is-ask:not(:last-child) .is-duel .st-choice { min-height: clamp(150px, 26 * var(--vh), 260px); }
+  .st-big-kana { min-height: clamp(130px, 24 * var(--vh), 230px); }
+  .st-big-kana > span { font-size: clamp(108px, 21 * var(--vh), 190px); }
+  .st-word-read .st-fill-word:not(.is-long) { font-size: clamp(54px, 17vw, 74px); }
+  .is-ask > .st-prompt.is-strong:has(+ .st-hunt-aid) { margin-top: auto; }
+  .is-ask > .st-hunt-aid { margin-bottom: auto; }
+  .st-sign { aspect-ratio: auto; height: clamp(78px, 13 * var(--vh), 122px); }
+  .st-root .st-big-kana .st-sign { height: 168px; }
+
+  .st-intro-char { font-size: clamp(100px, 18 * var(--vh), 168px); }
+  .st-origin { margin-block: clamp(8px, 1.8 * var(--vh), 18px) !important; }
+  .st-mini { grid-auto-rows: minmax(clamp(76px, 13.4 * var(--vh), 126px), auto); }
+  .st-mini li > button:first-child { min-height: 76px; align-self: stretch; }
+
+  /* 第 1 课开头：先猜的那一屏，整页就是一张题纸。 */
+  .st-body.is-centered:has(> .st-trial:not(.is-done))::before, .st-body.is-centered:has(> .st-trial:not(.is-done))::after { content: none; }
+  .st-trial:not(.is-done) { flex: 1 0 auto; display: flex; flex-direction: column; }
+  .st-trial:not(.is-done) .st-trial-ja { margin-top: auto; }
+  .st-trial:not(.is-done) .st-prompt { margin-bottom: auto; }
+  .st-trial-options button { min-height: clamp(58px, 9 * var(--vh), 80px); }
+
+  .st-result { gap: 6px; }
+  .st-exam-intro { gap: clamp(14px, 2.8 * var(--vh), 28px); }
+  .st-exam-parts li { padding-block: clamp(10px, 1.7 * var(--vh), 16px); }
+  .st-rules { gap: clamp(8px, 1.5 * var(--vh), 14px); }
+  .st-stats > div, .st-stats > div.is-ring { padding-block: clamp(12px, 1.9 * var(--vh), 20px); }
+  .st-exam-intro h1, .st-result h1 { padding-top: 0; }
+  .st-setting { padding-block: clamp(8px, 1.6 * var(--vh), 18px) clamp(16px, 3.4 * var(--vh), 36px); }
+
+  /* 短文撑开自己的底，不在下面留白。 */
+  .st-body > .st-passage, .st-page.st-reader > .st-passage { flex: 1 0 auto; display: flex; flex-direction: column; }
+  .st-passage > .st-fold-all { align-self: flex-end; }
+  .st-passage > .st-genre { flex: 1 0 auto; display: flex; align-items: center; }
+  .st-genre.is-game > .st-genre-lines, .st-genre.is-sign > .st-genre-lines { align-self: stretch; align-content: center; }
+
+  /* 首页：表格吃掉多出来的高度，行距随之放开。 */
+  .st-home-map { grid-template-rows: auto minmax(0, 1fr); align-content: stretch; padding-block: clamp(0px, 1.6 * var(--vh), 18px) clamp(10px, 2.4 * var(--vh), 24px); }
+  .st-home-map .st-map i { height: auto; min-height: 26px; font-size: clamp(19px, 6.1vw, 27px); }
+  .st-home-map .st-map > span { display: grid; grid-template-rows: repeat(5, minmax(0, 1fr)); }
+  .st-hub .st-btn.is-primary { min-height: clamp(52px, 7 * var(--vh), 62px); }
+
+  /* 列表短或搜不到时，页面仍然撑满，提示落在中间。 */
+  .st-page:not(.st-hub) { display: flex; flex-direction: column; min-height: calc(100 * var(--vh) - 68px - env(safe-area-inset-bottom)); }
+  .st-page:not(.st-hub) > * { flex: none; }
+  .st-page:not(.st-hub) > .st-empty { flex: 1 0 auto; display: grid; place-items: center; }
+  .st-reader-foot { margin-top: auto; }
 }

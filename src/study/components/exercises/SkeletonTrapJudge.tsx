@@ -15,7 +15,7 @@ export function SkeletonTrapJudge({ exercise, onAnswer, onNext }: ExerciseProps<
   const correct = picked === exercise.answerId
   return (
     <>
-      <div className="st-body">
+      <div className="st-body is-ask">
         <p className="st-prompt is-strong">{exercise.promptZh}</p>
         <div className="st-paper st-sentence-card">
           <EvidenceSentence segments={exercise.segments} targets={exercise.targetSegmentIndexes} revealed={done} />

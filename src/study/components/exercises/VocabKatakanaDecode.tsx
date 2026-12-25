@@ -14,7 +14,7 @@ export function VocabKatakanaDecode({ exercise, onAnswer, onNext }: ExerciseProp
   const done = picked !== null && !isExam
   return (
     <>
-      <div className="st-body">
+      <div className="st-body is-ask">
         <p className="st-prompt">{exercise.promptZh}</p>
         <div className="st-paper st-decode">
           <Ja as="p" className={`st-decode-word ${exercise.surface.length > 6 ? 'is-long' : ''}`}>{exercise.surface}</Ja>

@@ -15,7 +15,7 @@ export function KanaChoice({ exercise, onAnswer, onNext }: ExerciseProps<KanaCho
   const isExam = exercise.phase === 'exam'
   return (
     <>
-      <div className="st-body is-centered">
+      <div className="st-body is-centered is-ask">
         <p className="st-prompt">{exercise.promptZh}</p>
         <div className="st-big-kana">
           {exercise.font ? <Ja className={`st-sign is-${exercise.font}`}><span>{exercise.char}</span></Ja> : <Ja serif>{exercise.char}</Ja>}

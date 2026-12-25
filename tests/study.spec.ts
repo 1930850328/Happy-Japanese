@@ -782,6 +782,83 @@ test.describe('日语只读课 · 新版 /study', () => {
   })
 })
 
+/** 内容最低到屏幕（或底部导航）高度的几成，中间最大的一块空白占几成，按钮落在哪。只看当前屏。 */
+const fillOf = (page: Page) => page.evaluate(() => {
+  const nav = document.querySelector('.st-nav')
+  const floor = nav ? nav.getBoundingClientRect().top : window.innerHeight
+  const bands: [number, number][] = []
+  for (const node of document.querySelectorAll('main *')) {
+    const style = getComputedStyle(node)
+    const seen = node.tagName === 'svg' || (style.borderTopWidth !== '0px' && style.borderBottomWidth !== '0px') || [...node.childNodes].some((child) => child.nodeType === 3 && child.textContent?.trim())
+    const box = node.getBoundingClientRect()
+    if (seen && box.height > 0 && !node.closest('.st-sr') && box.top < floor) bands.push([box.top, Math.min(box.bottom, floor)])
+  }
+  let at = 0
+  let gap = 0
+  for (const [top, bottom] of bands.sort((a, b) => a[0] - b[0])) { gap = Math.max(gap, top - at); at = Math.max(at, bottom) }
+  const actions = [...document.querySelectorAll('.st-choice, .st-keypad button, .st-sign:is(button), .st-dock .st-btn')].map((node) => node.getBoundingClientRect())
+  return { bottom: at / floor, gap: gap / floor, lowest: Math.max(...actions.map((box) => box.bottom)) / window.innerHeight, middle: actions.reduce((sum, box) => sum + (box.top + box.bottom) / 2, 0) / actions.length / window.innerHeight }
+})
+const PHONES = [[390, 844], [430, 932]] as const
+
+test('长屏手机：每种题都用满整屏，按钮在拇指够得着的下半屏；小屏不截断', async ({ page }) => {
+  test.setTimeout(90_000)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/study/session?mode=mixed_showcase')
+  await expect(page.locator('.st-stage')).toBeVisible()
+  for (let at = 0; at < 10; at += 1) {
+    const { kind } = (await snapshot(page)).plan.exercises[at]
+    for (const [width, height] of PHONES) {
+      await page.setViewportSize({ width, height })
+      await settle(page)
+      const fill = await fillOf(page)
+      expect(fill.bottom, `${kind} ${height} 填到底`).toBeGreaterThan(0.9)
+      expect(fill.gap, `${kind} ${height} 最大空白`).toBeLessThan(0.4)
+      expect(fill.middle, `${kind} ${height} 按钮位置`).toBeGreaterThan(0.6)
+    }
+    await page.setViewportSize({ width: 360, height: 640 })
+    await checkLayout(page, `${kind} 360`)
+    expect((await fillOf(page)).lowest, `${kind} 360 按钮都看得见`).toBeLessThanOrEqual(1)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await solve(page, true, 'fill')
+  }
+  for (const [width, height] of PHONES) {
+    await page.setViewportSize({ width, height })
+    await settle(page)
+    expect((await fillOf(page)).gap, `结算 ${height}`).toBeLessThan(0.4)
+  }
+})
+
+test('长屏手机：各主要页面填到底部', async ({ page }) => {
+  test.setTimeout(90_000)
+  for (const url of ['/study', '/study/kana', '/study/reader', '/study/reader?id=rd_101', '/study/courses', '/study/library', '/study/settings', '/study/session?mode=exam&examId=exam_reading']) {
+    await page.goto(url)
+    for (const [width, height] of PHONES) {
+      await page.setViewportSize({ width, height })
+      await settle(page)
+      const fill = await fillOf(page)
+      expect(fill.bottom, `${url} ${height} 填到底`).toBeGreaterThan(0.85)
+      expect(fill.gap, `${url} ${height} 最大空白`).toBeLessThan(0.3)
+    }
+  }
+})
+
+test('不认识 dvh 的手机浏览器：页面照样撑满，不缩成上半屏', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.route(/study.*\.css/, async (route) => {
+    const response = await route.fetch()
+    // 老浏览器的做法：@supports 不成立；值里直接写了 dvh 的声明整条作废。
+    const body = (await response.text()).replace(/@supports \(height: ?1dvh\)/g, '@supports (height: 1nope)').replace(/(\d)dvh/g, '$1nope')
+    await route.fulfill({ response, body })
+  })
+  for (const url of ['/study', '/study/session?mode=kana_group&groupId=h03&kind=kana_choice']) {
+    await page.goto(url)
+    await settle(page)
+    const box = await page.locator('main').boundingBox()
+    expect(box!.y + box!.height, url).toBeGreaterThan(844 - 70)
+  }
+})
+
 test('桌面端居中收窄，不拉成大空页', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   for (const [name, url, box] of [['home', '/study', '.st-page'], ['session', '/study/session?mode=mixed_showcase', '.st-session'], ['reader', '/study/reader?id=rd_304', '.st-page'], ['library', '/study/library', '.st-page']]) {
