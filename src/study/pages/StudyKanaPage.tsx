@@ -10,7 +10,7 @@ import { useIgnition, type Ignition } from '../hooks/useIgnition.ts'
 import { usePageTitle } from '../hooks/usePageTitle.ts'
 import { useStudyStore } from '../hooks/useStudyStore.ts'
 import { glowOf } from '../ui/glow.ts'
-import { KANA_CHART, lessonNoOf, litCount, litIds, type ChartCell } from '../ui/kanaChart.ts'
+import { KANA_CHART, lessonPlaceOf, litCount, litIds, type ChartCell } from '../ui/kanaChart.ts'
 import { LEVEL_LABEL } from '../ui/labels.ts'
 
 export function StudyKanaPage() {
@@ -71,7 +71,7 @@ function ChartTile({ item, ignition }: { item: KanaItem; ignition: Pick<Ignition
   const progress = useStudyStore((state) => state.progress)
   const glow = glowOf(progress, item.id, ignition)
   const lit = glow.className !== ''
-  const lessonNo = lessonNoOf(item)
+  const place = lessonPlaceOf(item)
   const sound = item.category === 'chouon' ? '拉长' : item.category === 'sokuon' ? '停一拍' : item.romaji
   return (
     <DetailDialog title={`${item.char} 的说明`} trigger={
@@ -80,7 +80,7 @@ function ChartTile({ item, ignition }: { item: KanaItem; ignition: Pick<Ignition
       </button>
     }>
       <KanaDetail item={item} lit={lit}>
-        {!lit && <p className="st-fine">{lessonNo === null ? '很少见，课里不专门教，遇到再来查。' : `还没学到：${item.script === 'hiragana' ? '平假名' : '片假名'}第 ${lessonNo} 课会教。`}</p>}
+        {!lit && <p className="st-fine">{place === null ? '很少见，课里不专门教，遇到再来查。' : `还没学到：${place}会教。`}</p>}
       </KanaDetail>
     </DetailDialog>
   )

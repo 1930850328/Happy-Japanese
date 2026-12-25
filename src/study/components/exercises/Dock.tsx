@@ -40,7 +40,7 @@ export function DockButton({ onClick, disabled, enter = false, tone = 'primary',
 /** 底栏一出现，正文就跟着让开。 */
 function useLift() {
   const lift = use(LiftContext)
-  useLayoutEffect(() => lift?.play(), [lift])
+  useLayoutEffect(() => { lift?.play() }, [lift])
 }
 
 export function Dock({ children }: { children: ReactNode }) {
@@ -50,7 +50,7 @@ export function Dock({ children }: { children: ReactNode }) {
 
 /** 答完之后的底栏：结论一句话 + 继续。答对了会自己翻页，答错永远等用户点。 */
 export function ResultDock({ correct, title, children, onNext }: { correct: boolean; title?: string; children?: ReactNode; onNext: () => void }) {
-  const note = use(WrongNote)
+  const wrong = use(WrongNote)
   const { delay, go, hold } = use(AutoNextContext)
   useLift()
   // 切到别的应用去了：停住，免得下一题在看不见的时候开始计时。
@@ -66,9 +66,9 @@ export function ResultDock({ correct, title, children, onNext }: { correct: bool
         <div className="st-verdict" role="status">
           <span className="st-verdict-icon" aria-hidden>{correct ? <Check size={18} strokeWidth={3} /> : <RotateCcw size={16} strokeWidth={2.6} />}</span>
           <div>
-            <strong>{title ?? (correct ? '对了' : note ? '这个还不稳' : '记一下，过会儿还会遇到')}</strong>
+            <strong>{title ?? (correct ? '对了' : wrong.title)}</strong>
             {children && <p>{children}</p>}
-            {!correct && note && <p>{note}</p>}
+            {!correct && wrong.note && <p>{wrong.note}</p>}
           </div>
         </div>
         <DockButton enter onClick={onNext}>继续</DockButton>

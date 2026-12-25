@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-import { applyCheckoutAnswer, contentRepo, levelOf, levelRank, toExamResult, type Exercise, type MasteryLevel, type SessionOptions, type SessionPlan } from '../engine/index.ts'
+import { applyAnswer, contentRepo, levelOf, levelRank, toExamResult, type Exercise, type MasteryLevel, type SessionOptions, type SessionPlan } from '../engine/index.ts'
 import { feel } from '../ui/feel.ts'
 import { planSession, useStudyStore, type AnswerInput, type BaselineStage, type ExamOutcome } from './useStudyStore.ts'
 
@@ -80,6 +80,9 @@ function settle(options: SessionOptions, plan: SessionPlan, log: readonly LogEnt
   return { kind: 'baseline', stage: store.saveBaseline(answers) }
 }
 
+/** 「3 分钟体验」只是看看题型：不记分、不算上过课，也不进复习。 */
+export const isTrial = (options: SessionOptions) => options.mode === 'mixed_showcase'
+
 /** 到现在连着答对几题；讲解卡不算，也不打断。 */
 export function comboOf(log: readonly LogEntry[]): number {
   const scored = log.filter((entry) => entry.scored)
@@ -105,7 +108,7 @@ export interface StudySession {
 export function useStudySession(key: string, options: SessionOptions): StudySession {
   const [state, setState] = useState<SessionState>(() => restore(key) ?? start(key, options))
   const progress = useStudyStore((store) => store.progress)
-  useEffect(() => persist(state), [state])
+  useEffect(() => { persist(state) }, [state])
 
   const { plan, index, log } = state
   const total = plan.exercises.length
@@ -128,10 +131,14 @@ export function useStudySession(key: string, options: SessionOptions): StudySess
       return
     }
     if (!exercise.isExposure) feel(input.correct ? 'right' : 'wrong', { step: comboOf(log) })
+    if (isTrial(options)) {
+      setState({ ...state, activeMs, log: nextLog })
+      return
+    }
     const store = useStudyStore.getState()
     store.record(exercise, final)
-    // 出关检验答错的题排到后面再来一次，所以总题数可能变多。
-    const checked = applyCheckoutAnswer(plan, exercise.id, input.correct && !final.hintUsed)
+    // 答错的题过几题再考一次，出关检验靠提示答对的也算没过，所以总题数可能变多。
+    const checked = applyAnswer(plan, exercise.id, input.correct && !(final.hintUsed && exercise.phase === 'checkout'))
     store.parkItems(checked.parkedItemIds)
     if (index === checked.plan.exercises.length - 1) store.finishSession(activeMs / 1000, { step: plan.step, weaknessDrillExamId: options.mode === 'weakness_drill' ? options.examId : undefined })
     setState({ ...state, plan: checked.plan, activeMs, log: nextLog })

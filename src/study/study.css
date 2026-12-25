@@ -78,7 +78,8 @@ body:has(.st-root) { background: #fbf9f5; }
 .st-icon-btn { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--st-soft); }
 .st-icon-btn.is-silent { opacity: 0.4; }
 .st-text-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 12px; font-size: 15px; color: var(--st-soft); text-decoration: underline; text-decoration-color: var(--st-line-strong); text-underline-offset: 4px; }
-@media (hover: hover) {
+/* 只给鼠标：手指点过的地方会一直算「悬停」，下一题同一位置的选项就像被选中了。有些安卓机谎报支持 hover，所以再加一道指针判断。 */
+@media (hover: hover) and (pointer: fine) {
   .st-btn.is-primary:not(:disabled):hover { background: var(--st-red-deep); }
   .st-btn.is-plain:hover, .st-icon-btn:hover { background: var(--st-wash); }
 }
@@ -161,7 +162,9 @@ html:has(.st-root)::view-transition-old(root), html:has(.st-root)::view-transiti
 .st-today-where { display: flex; justify-content: space-between; gap: 12px; margin-bottom: -10px !important; font-size: 13px; line-height: 1.4; color: var(--st-soft); font-variant-numeric: tabular-nums; }
 .st-today h2 { font-size: 21px; line-height: 1.4; }
 .st-new { display: flex; justify-content: space-between; padding: 2px 2px 6px !important; font-size: clamp(38px, 11.4vw, 50px); line-height: 1.15; }
-.st-new li:nth-last-child(n + 7), .st-new li:nth-last-child(n + 7) ~ li { font-size: 0.72em; }
+/* 合并过的浊音、拗音课一次有 7～10 个：排成两行，拗音两个字不拆开。 */
+.st-new.is-many { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px 4px; justify-items: center; font-size: clamp(24px, 3.6 * var(--vh), 30px); white-space: nowrap; }
+.st-new.is-many:has(> :nth-child(8):last-child) { grid-template-columns: repeat(4, 1fr); }
 .st-journey { display: flex; align-items: center; gap: 10px; min-height: 52px; }
 .st-journey > svg { flex: none; margin-right: -4px; color: var(--st-soft); }
 .st-stops { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
@@ -226,7 +229,7 @@ html:has(.st-root)::view-transition-old(root), html:has(.st-root)::view-transiti
 .st-drills { padding: 2px 0 18px; animation: st-in 220ms ease both; }
 .st-drills { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .st-drills a { display: grid; place-items: center; min-height: 46px; padding: 4px 8px; border-radius: 10px; font-size: 14px; font-weight: 500; text-align: center; background: var(--st-wash); }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .st-unit-main:hover b, .st-unit-main:hover .st-unit-kana { color: var(--st-red-deep); }
   .st-drills a:hover, .st-unit-toggle:hover { background: #eae4d7; }
 }
@@ -291,7 +294,7 @@ html:has(.st-root)::view-transition-old(root), html:has(.st-root)::view-transiti
 .st-root .is-duel .st-choice.is-picked-wrong { text-decoration: none; }
 .st-root :is(.st-choice, .st-keypad button).is-dim { opacity: 0.45; }
 .st-root :is(.st-choice, .st-sign, .st-keypad button):disabled { cursor: default; }
-@media (hover: hover) { .st-root :is(.st-choice, .st-keypad button):not(:disabled):hover { border-color: var(--st-ink); } }
+@media (hover: hover) and (pointer: fine) { .st-root :is(.st-choice, .st-keypad button):not(:disabled):hover { border-color: var(--st-ink); } }
 
 .st-root .st-choice.is-chosen { color: #fff; border-color: var(--st-ink); background: var(--st-ink); }
 
@@ -429,7 +432,7 @@ html:has(.st-root)::view-transition-old(root), html:has(.st-root)::view-transiti
 .st-seg.is-tappable.is-selected { color: var(--st-red-deep); background: linear-gradient(var(--st-red), var(--st-red)) center calc(100% - 5px) / calc(100% - 4px) 3px no-repeat, linear-gradient(var(--st-red-wash), var(--st-red-wash)) center / 100% calc(100% - 10px) no-repeat; }
 .st-seg.is-evidence { color: var(--st-red-deep); background: linear-gradient(var(--st-red), var(--st-red)) center calc(100% - 5px) / 100% 3px no-repeat, linear-gradient(var(--st-red-wash), var(--st-red-wash)) center / 100% calc(100% - 10px) no-repeat; }
 .st-seg.is-not-it { color: #8a8476; text-decoration: line-through; text-decoration-thickness: 1px; }
-@media (hover: hover) { .st-seg.is-tappable:not(.is-selected):hover { background-image: linear-gradient(var(--st-ink), var(--st-ink)); } }
+@media (hover: hover) and (pointer: fine) { .st-seg.is-tappable:not(.is-selected):hover { background-image: linear-gradient(var(--st-ink), var(--st-ink)); } }
 .st-sentence-card { padding-block: 14px; }
 .st-sentence-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--st-line); color: var(--st-soft); font-size: 15px; }
 
@@ -624,7 +627,7 @@ html:has(.st-root)::view-transition-old(root), html:has(.st-root)::view-transiti
   .st-count b { font-size: 40px; }
   .st-hub-sheet, .st-today { gap: 10px; }
   .st-today { padding-top: 12px; }
-  .st-new { font-size: 36px; }
+  .st-new:not(.is-many) { font-size: 36px; }
 }
 
 /* ------------------------------------------------ 五十音图：大图 */
@@ -841,8 +844,23 @@ html:has(.st-root)::view-transition-old(root), html:has(.st-root)::view-transiti
   .st-sign { aspect-ratio: auto; height: clamp(78px, 13 * var(--vh), 122px); }
   .st-root .st-big-kana .st-sign { height: 168px; }
 
-  .st-intro-char { font-size: clamp(100px, 18 * var(--vh), 168px); }
-  .st-origin { margin-block: clamp(8px, 1.8 * var(--vh), 18px) !important; }
+  /* 新字卡：三个例词要完整露在底栏上方，字和间距跟着屏高让。 */
+  .st-intro { padding-block: clamp(10px, 1.8 * var(--vh), 20px); }
+  .st-intro-top { margin-top: -4px; margin-bottom: clamp(-20px, 2.4 * var(--vh) - 34px, 0px); }
+  .st-intro-char { font-size: clamp(84px, 16 * var(--vh), 168px); line-height: 1.12; }
+  .st-intro-romaji { line-height: 1.4; white-space: nowrap; }
+  .st-origin { margin-block: clamp(4px, 1.2 * var(--vh), 18px) !important; }
+  .st-origin span > span { font-size: clamp(28px, 4.4 * var(--vh), 38px); }
+  .st-samples h3 { padding-bottom: 0; }
+  .st-samples li { padding-block: clamp(3px, 0.8 * var(--vh), 10px); }
+  .st-samples li > span:last-child { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; }
+  /* 地址栏占掉一截的矮屏：字源那行不再标注小字。 */
+  @media (max-height: 720px) {
+    .st-intro-char { font-size: clamp(76px, 14 * var(--vh), 100px); }
+    .st-origin small { display: none; }
+    .st-origin i { padding-bottom: 0; }
+    .st-body:has(> .st-intro) { gap: 8px; padding-bottom: 8px; }
+  }
   .st-mini { grid-auto-rows: minmax(clamp(76px, 13.4 * var(--vh), 126px), auto); }
   .st-mini li > button:first-child { min-height: 76px; align-self: stretch; }
 

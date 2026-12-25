@@ -1,6 +1,6 @@
 import type { ReadingPassage } from '../../generated/content/types.ts'
 import { contentRepo, isTaughtKana, type ContentRepo } from './contentRepo.ts'
-import { STATIONS } from './curriculum.ts'
+import { isDeferredKana, STATIONS } from './curriculum.ts'
 import { DAY_MS } from './days.ts'
 import { buildSingleWordSprint, FONTS } from './generators/kanaGenerators.ts'
 import { sentencesInScope } from './generators/skeletonGenerators.ts'
@@ -80,6 +80,8 @@ interface ExamContext {
 }
 
 const allCoreKana = (repo: ContentRepo) => new Set(repo.kana.kana.filter(isTaughtKana).map((item) => item.char))
+/** 假名考试只考假名主体，推迟到句子阶段的外来音不考。 */
+const mainKana = (repo: ContentRepo) => new Set(repo.kana.kana.filter((item) => isTaughtKana(item) && !isDeferredKana(item)).map((item) => item.char))
 
 function generatorContext({ repo, rng, seenKana }: ExamContext, targetId: string, patch: Partial<GeneratorContext> = {}): GeneratorContext {
   return { repo, rng, targetId, stage: 4, maxKanaOrder: 22, allowLocked: false, seenKana, used: new Set(), ...patch }
@@ -131,7 +133,7 @@ function words(ctx: ExamContext, script: Script, count: number): Exercise[] {
 }
 
 function decodes(ctx: ExamContext, count: number): Exercise[] {
-  const common = (ctx.repo.vocabByTier.get('katakana_skill') ?? []).filter((item) => item.batch_no <= 5)
+  const common = (ctx.repo.vocabByTier.get('katakana_skill') ?? []).filter((item) => item.batch_no <= 5 && kanaUnits(item.surface).every((unit) => ctx.seenKana.has(unit.text)))
   return take(ctx.rng.shuffle(common), count, (item) => {
     const exercise = make(ctx, 'vocab_katakana_decode', item.id)
     return exercise && { ...exercise, soundHint: [] }
@@ -159,7 +161,7 @@ function readingQuestion(ctx: ExamContext, passage: ReadingPassage): Exercise | 
 
 /** 全程没有提示和热身。前三场每次重抽，毕业卷固定 5 篇。 */
 export function buildExam(examId: ExamId, repo: ContentRepo, registry: GeneratorRegistry, rng: Rng): Exercise[] {
-  const ctx: ExamContext = { repo, registry, rng, seenKana: allCoreKana(repo) }
+  const ctx: ExamContext = { repo, registry, rng, seenKana: examId === 'exam_hiragana' || examId === 'exam_kana_all' ? mainKana(repo) : allCoreKana(repo) }
   const build = (): Partial<Record<ExamPart, Exercise[]>> => {
     switch (examId) {
       case 'exam_hiragana':

@@ -3,11 +3,11 @@ import type { CSSProperties } from 'react'
 
 import { contentRepo, EXAMS, type SessionOptions } from '../engine/index.ts'
 import { useFinishCue } from '../hooks/useFinishCue.ts'
-import type { StudySession } from '../hooks/useStudySession.ts'
+import { isTrial, type StudySession } from '../hooks/useStudySession.ts'
 import { useDashboardStats, useStudyStore } from '../hooks/useStudyStore.ts'
 import { describeItem, formatSeconds } from '../ui/labels.ts'
 import { BASE_KANA_IDS } from '../ui/kanaChart.ts'
-import { examUrl, findNextStep } from '../ui/route.ts'
+import { examUrl, findNextStep, isFirstVisit } from '../ui/route.ts'
 import { sessionUrl } from '../ui/sessionParams.ts'
 import { Ja, LevelTag, RestTip } from './common.tsx'
 import { Link } from './Link.tsx'
@@ -53,14 +53,15 @@ export function SessionResult({ session, options, search }: { session: StudySess
   const pace = averagePace(session)
   const touched = new Set(plan.exercises.flatMap((exercise) => exercise.itemIds))
   const parked = progress.priorityWarmupIds.filter((id) => touched.has(id))
+  const trial = isTrial(options)
   const side = sideAction(options, search)
   const { exam, station, stationNo } = findNextStep(stats, progress)
   return (
     <>
       <div className="st-body is-centered st-result">
         {newlyLit.length > 0 && <LitSheet script={contentRepo.kanaById.get(newlyLit[0])?.script ?? 'hiragana'} />}
-        <h1>{plan.isComeback ? '热身完成' : plan.step === 'consolidation' ? '巩固完了' : options.mode === 'weakness_drill' ? '补弱做完了' : '这一课学完了'}</h1>
-        <p className="st-result-title">{options.mode === 'weakness_drill' ? EXAMS[options.examId].titleZh : plan.titleZh}</p>
+        <h1>{plan.isComeback ? '热身完成' : plan.step === 'consolidation' ? '巩固完了' : options.mode === 'weakness_drill' ? '补弱做完了' : trial ? '体验完了' : '这一课学完了'}</h1>
+        <p className="st-result-title">{options.mode === 'weakness_drill' ? EXAMS[options.examId].titleZh : trial ? '只是看看题型，不算进学习进度' : plan.titleZh}</p>
         <dl className="st-stats">
           <div className="is-ring" style={{ '--done': `${scored.length > 0 ? (correct / scored.length) * 100 : 0}%` } as CSSProperties}><dt>一次答对</dt><dd>{scored.length > 0 ? <>{correct}<small> / {scored.length}</small></> : '—'}</dd></div>
           <div><dt>{pace.label}</dt><dd>{pace.value}</dd></div>
@@ -95,7 +96,7 @@ export function SessionResult({ session, options, search }: { session: StudySess
         <RestTip text={stats.gentleRestTipZh} />
       </div>
       <div className="st-dock"><div className="st-dock-inner">
-        <Link className="st-btn is-primary" to={sessionUrl('recommended')}>继续下一课</Link>
+        <Link className="st-btn is-primary" to={sessionUrl('recommended')}>{trial && isFirstVisit(progress) ? '开始第 1 课' : '继续下一课'}</Link>
         <div className="st-btn-row">
           {side && <Link className="st-btn is-plain" to={side.url}>{side.label}</Link>}
           <Link className="st-btn is-plain" to="/study">回首页</Link>

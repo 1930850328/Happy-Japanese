@@ -1,5 +1,5 @@
 import type { KanaItem, KanaScript } from '../../generated/content/types.ts'
-import { contentRepo as repo, curriculumOf, isKanaLit, type UserProgressState } from '../engine/index.ts'
+import { contentRepo as repo, isKanaLit, lessonsOfStation, STATIONS, type UserProgressState } from '../engine/index.ts'
 
 /** 五十音图的传统排法：横着是 a i u e o。空位用全角空格占住。 */
 const BASE_ROWS = ['あいうえお', 'かきくけこ', 'さしすせそ', 'たちつてと', 'なにぬねの', 'はひふへほ', 'まみむめも', 'や　ゆ　よ', 'らりるれろ', 'わ　　　を', 'ん　　　　']
@@ -46,9 +46,11 @@ export const BASE_KANA_IDS: ReadonlySet<string> = new Set([...baseItems('hiragan
 export const litIds = (progress: UserProgressState, script: KanaScript) => baseItems(script).filter((item) => isKanaLit(progress, item.id)).map((item) => item.id)
 export const litCount = (progress: UserProgressState, script: KanaScript) => litIds(progress, script).length
 
-/** 没亮的字，在路线的哪一课会学到；从不排课的少见字为 null。 */
-export function lessonNoOf(item: KanaItem): number | null {
-  const track = curriculumOf().filter((lesson) => lesson.track === item.script)
-  const at = track.findIndex((lesson) => lesson.itemIds.includes(item.id))
-  return at < 0 ? null : at + 1
+/** 没亮的字，在路线的哪一站哪一课会学到；从不排课的少见字为 null。 */
+export function lessonPlaceOf(item: KanaItem): string | null {
+  for (const station of STATIONS) {
+    const at = lessonsOfStation(station).findIndex((lesson) => lesson.itemIds.includes(item.id))
+    if (at >= 0) return `${station.titleZh}第 ${at + 1} 课`
+  }
+  return null
 }

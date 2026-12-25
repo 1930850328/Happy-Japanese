@@ -39,7 +39,7 @@ export function KanaMiniRead({ exercise, onAnswer, onNext }: ExerciseProps<KanaM
       </div>
       <Dock>
         <DockButton enter disabled={left > 0} onClick={() => { onAnswer({ correct: true, rtMs: elapsed() }); onNext() }}>
-          {left > 0 ? `还有 ${left} 句没点开` : '都读过了，继续'}
+          {left > 0 ? `还有 ${left} 个没点开` : '都读过了，继续'}
         </DockButton>
       </Dock>
     </>
