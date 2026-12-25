@@ -1,6 +1,6 @@
 import { use, useState } from 'react'
 
-import type { Exercise } from '../../engine/index.ts'
+import type { Exercise, SessionPlan } from '../../engine/index.ts'
 import type { AnswerInput } from '../../hooks/useStudyStore.ts'
 import { useFeelPrefs } from '../../ui/feel.ts'
 import { LiftContext } from '../../ui/lift.ts'
@@ -35,7 +35,7 @@ interface ViewProps {
 const EXAM_PAUSE_MS = 240
 
 /** 考试答完不揭晓，自动进下一题；平时由各题型自己给出讲解和「继续」，答对的字和词停一下也自动翻。 */
-export function ExerciseView({ exercise, onAnswer, onNext, onAutoNext }: ViewProps & { onAutoNext: () => void }) {
+export function ExerciseView({ plan, exercise, onAnswer, onNext, onAutoNext }: ViewProps & { plan: SessionPlan; onAutoNext: () => void }) {
   const lift = use(LiftContext)
   const autoNext = useFeelPrefs((prefs) => prefs.autoNext)
   const [answered, setAnswered] = useState(false)
@@ -54,7 +54,7 @@ export function ExerciseView({ exercise, onAnswer, onNext, onAutoNext }: ViewPro
     hold: () => { if (answered) setHeld(true) },
   }
   return (
-    <WrongNote value={wrongNote(exercise)}>
+    <WrongNote value={wrongNote(plan, exercise)}>
       <AutoNextContext value={auto}><KindView exercise={exercise} onAnswer={answer} onNext={onNext} /></AutoNextContext>
     </WrongNote>
   )

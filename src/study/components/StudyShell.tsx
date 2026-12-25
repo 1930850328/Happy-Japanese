@@ -20,7 +20,7 @@ const NAV = [
 export function StudyShell({ children, nav = true }: { children: ReactNode; nav?: boolean }) {
   useEffect(listenForTaps, [])
   const { key } = useLocation()
-  useLayoutEffect(pageArrived, [key])
+  useLayoutEffect(() => { pageArrived() }, [key])
   // 后退键、旧浏览器走不了交叉淡化，就只淡入。
   const [fadeIn] = useState(() => !isCrossfading())
   const ready = useStudyStore((state) => state.ready)

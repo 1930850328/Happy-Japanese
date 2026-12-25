@@ -142,6 +142,7 @@ async function solve(page: Page, right: boolean, label: string): Promise<string>
       break
     case 'kana_mini_read':
       await expect(primary(page)).toBeDisabled()
+      await expect(primary(page)).toHaveText(/^还有 \d 个没点开$/)
       for (const line of await page.locator('.st-mini li > button:first-child').all()) await line.click()
       await checkLayout(page, `${kind} 全部点开`)
       await shot(page, `${label}-${kind}-2`)
@@ -235,8 +236,10 @@ test.describe('日语只读课 · 新版 /study', () => {
       test.setTimeout(60_000)
       const kinds = await runSession(page, '/study/session?mode=mixed_showcase', right, `show-${right}`)
       expect(kinds).toHaveLength(10)
-      expect((await saved(page)).completedSessions).toBe(1)
-      await page.getByRole('link', { name: '继续下一课' }).click()
+      // 只是体验：不算上过课，也不留下任何学习记录。
+      await expect(page.locator('.st-result')).toContainText('不算进学习进度')
+      expect(await saved(page)).toBeNull()
+      await page.getByRole('link', { name: '开始第 1 课' }).click()
       await expect(page).toHaveURL(/mode=recommended/)
     })
 
@@ -292,6 +295,7 @@ test.describe('日语只读课 · 新版 /study', () => {
     await page.goto('/study')
     await page.getByRole('link', { name: '开始第 1 课' }).click()
     await expect(page.locator('.st-bar-kind')).toHaveText('先猜一句')
+    await expect(page.locator('.st-bar-count')).toHaveText('')
     await checkLayout(page, '第 1 课开头')
     await shot(page, 'l1-intro')
     await expect(page.locator('.st-dock')).toHaveCount(0)
@@ -304,6 +308,7 @@ test.describe('日语只读课 · 新版 /study', () => {
     await page.waitForTimeout(300)
     await page.getByRole('button', { name: '开始学这 5 个' }).click()
     await expect(page.locator('.st-bar-kind')).toHaveText('学新')
+    await expect(page.locator('.st-bar-count')).toHaveText(/^1\//)
     await expect(page.locator('.st-intro-char')).toBeVisible()
     // 答过题再刷新，不会又回到开头；退出重进也不耽误。
     await solve(page, true, 'l1')
@@ -417,7 +422,8 @@ test.describe('日语只读课 · 新版 /study', () => {
     const items = (await saved(page)).items
     expect(plan.exercises[0].itemIds.filter((id: string) => items[id].streak === 0)).toHaveLength(1)
 
-    await seed(page, { lastSessionAt: yesterday, items: Object.fromEntries(Array.from({ length: 40 }, (_, at) => met(`sk_${String(at + 1).padStart(3, '0')}`, 'skeleton'))) })
+    // 句子要等假名学完才复习，所以这里先算考过假名。
+    await seed(page, { lastSessionAt: yesterday, exams: { exam_kana_all: { passed: true, passedAt: yesterday, bestScore: 95, lastScore: 95, attempts: 1, lastAttemptAt: yesterday, weakItemIds: [] } }, items: Object.fromEntries(Array.from({ length: 40 }, (_, at) => met(`sk_${String(at + 1).padStart(3, '0')}`, 'skeleton'))) })
     await expect(page.locator('.st-today')).toContainText('巩固课')
     await expect(page.locator('.st-today')).toContainText('复习加读句子，不学新的')
     await checkOneScreen(page)
@@ -425,6 +431,136 @@ test.describe('日语只读课 · 新版 /study', () => {
     await page.locator('.st-today .st-btn.is-primary').click()
     await expect(page.locator('.st-phase-note')).toHaveText('今天不学新的，把学过的认牢')
     expect((await snapshot(page)).plan.exercises.every((exercise) => ['warmup', 'read'].includes(exercise.phase))).toBe(true)
+  })
+
+  test('假名没学完：第二天开头只复习学过的假名，挑着学过的句子和词先不出现', async ({ page }) => {
+    const yesterday = Date.now() - 86_400_000
+    const item = (id: string, module: string, seenCount = 4) => [id, { id, module, level: 'seen_today', distinctDays: ['2026-12-01'], seenCount, correctCount: 3, streak: 3, lastSeenAt: yesterday, nextDueAt: Date.now() - 1000 }]
+    const extra = [...['sk_001', 'sk_002', 'sk_021'].map((id) => item(id, 'skeleton')), ...['rd_101', 'rd_308'].map((id) => item(id, 'reading'))]
+    // た、シ 只在旧版的「3 分钟体验」里碰过，没教过。
+    const stray = ['h_ta', 'k_shi'].map((id) => item(id, 'kana', 3))
+    await seed(page, { lastSessionAt: yesterday, priorityWarmupIds: ['sk_001'], items: Object.fromEntries([...['h_i', 'h_na', 'h_ru', 'h_su', 'h_shi'].map((id) => item(id, 'kana')), ...extra, ...stray]) })
+    await page.locator('.st-today .st-btn.is-primary').click()
+    await expect(page.locator('.st-bar-kind')).toHaveText('复习')
+    await settle(page)
+    await shot(page, 'day2-kana-only')
+    const { plan } = await snapshot(page)
+    expect(plan.exercises.every((exercise) => exercise.module === 'kana')).toBe(true)
+    const warmup = plan.exercises.filter((exercise) => exercise.phase === 'warmup')
+    expect(warmup.length).toBeGreaterThan(0)
+    expect(warmup.flatMap((exercise) => exercise.itemIds).every((id: string) => ['h_i', 'h_na', 'h_ru', 'h_su', 'h_shi'].includes(id))).toBe(true)
+    // 记录都还在。
+    expect(Object.keys((await saved(page)).items)).toEqual(expect.arrayContaining(['sk_001', 'rd_101']))
+  })
+
+  test('合并后的拗音课：首页排得下 10 个新字，一个拗音不拆成两截', async ({ page }) => {
+    await page.goto('/study')
+    const learned = await page.evaluate(async () => {
+      const { curriculumOf } = await import('/src/study/engine/index.ts' as string)
+      const lessons = curriculumOf() as { id: string; itemIds: string[] }[]
+      return lessons.slice(0, lessons.findIndex((lesson) => lesson.id === 'h11_variant1')).flatMap((lesson) => lesson.itemIds)
+    }).catch(() => null)
+    test.skip(learned === null, '只有开发服务器能直接读取引擎')
+    await seed(page, { items: Object.fromEntries(learned!.map((id) => [id, { id, module: 'kana', level: 'next_day', distinctDays: ['2026-12-01', '2026-12-02'], seenCount: 5, correctCount: 4, streak: 3, lastSeenAt: Date.now(), nextDueAt: Date.now() + 86_400_000 * 3 }])) })
+    await expect(page.locator('.st-new li')).toHaveCount(10)
+    for (const [width, height] of [[390, 844], [360, 640]]) {
+      await page.setViewportSize({ width, height })
+      await checkOneScreen(page)
+      const heights = await page.locator('.st-new li').evaluateAll((items) => items.map((item) => item.getBoundingClientRect().height / parseFloat(getComputedStyle(item).fontSize)))
+      expect(Math.max(...heights), `${width} 拗音折行了`).toBeLessThan(1.8)
+    }
+  })
+
+  test('平时答错：说了隔几题再考就真的会来；体验不重考，也不空口答应', async ({ page }) => {
+    await page.goto('/study/session?mode=recommended')
+    await passIntro(page)
+    let at = 0
+    while ((await snapshot(page)).plan.exercises[at].kind !== 'kana_choice') { await solve(page, true, 'retry'); at += 1 }
+    const wrong = (await snapshot(page)).plan.exercises[at]
+    await pickOption(page, wrong, false)
+    await expect(page.locator('.st-verdict')).toContainText('隔几题再考你一次')
+    await settle(page)
+    await shot(page, 'retry-wrong')
+    await page.waitForTimeout(300)
+    await primary(page).click()
+    for (let step = 1; step <= 3; step += 1) await solve(page, true, 'retry')
+    await expect(page.locator('.st-phase-note')).toHaveText('刚才这题，再来一次')
+    await expect(page.locator('.st-big-kana')).toContainText(wrong.char)
+    await settle(page)
+    await shot(page, 'retry-again')
+    await solve(page, true, 'retry')
+
+    await page.goto('/study/session?mode=mixed_showcase')
+    await expect(page.locator('.st-stage')).toBeVisible()
+    await solve(page, true, 'retry')
+    await pickOption(page, (await snapshot(page)).plan.exercises[1], false)
+    await expect(page.locator('.st-verdict')).toContainText('记一下正确答案')
+    expect((await snapshot(page)).plan.exercises).toHaveLength(10)
+  })
+
+  test('新字卡：第 1 课每张卡的例词都完整露在底栏上方，罗马音不折行', async ({ page }) => {
+    await page.goto('/study/session?mode=recommended')
+    await passIntro(page)
+    let full = 0
+    for (let at = 0; ; at += 1) {
+      const { plan } = await snapshot(page)
+      if (plan.exercises[at].phase !== 'learn') break
+      if (plan.exercises[at].kind === 'kana_intro') {
+        // 844 是全屏高度，700 是浏览器地址栏占掉一截之后。
+        for (const height of [844, 700]) {
+          await page.setViewportSize({ width: 390, height })
+          await settle(page)
+          const box = await page.evaluate(() => {
+            const last = document.querySelector('.st-samples li:last-child')?.getBoundingClientRect().bottom ?? 0
+            const romaji = document.querySelector('.st-intro-romaji')!
+            return { last, dock: document.querySelector('.st-dock')!.getBoundingClientRect().top, lines: romaji.clientHeight / parseFloat(getComputedStyle(romaji).lineHeight) }
+          })
+          expect(box.last, `${plan.exercises[at].char} ${height}`).toBeLessThanOrEqual(box.dock)
+          expect(box.lines).toBeLessThan(1.5)
+        }
+        await page.setViewportSize({ width: 390, height: 844 })
+        await settle(page)
+        if (await page.locator('.st-samples li').count() === 3) { full += 1; await shot(page, `intro-${plan.exercises[at].char}`) }
+      }
+      await solve(page, true, 'intro')
+    }
+    expect(full).toBeGreaterThan(0)
+  })
+
+  test('真文页：scrollTo 会返回 Promise 的浏览器里，离开也不白屏', async ({ page }) => {
+    await page.addInitScript(() => {
+      const scroll = window.scrollTo.bind(window) as (...args: unknown[]) => void
+      Object.assign(window, { scrollTo: (...args: unknown[]) => { scroll(...args); return Promise.resolve() } })
+    })
+    await page.goto('/study/reader?id=rd_111')
+    await expect(page.locator('.st-reader')).toBeVisible()
+    await page.locator('.st-nav').getByRole('link', { name: '图鉴' }).click()
+    await expect(page.locator('.st-reader')).toHaveCount(0)
+    await expect(page.locator('.st-page')).toBeVisible()
+    await settle(page)
+    await shot(page, 'reader-to-library')
+    await page.goBack()
+    await expect(page.locator('.st-reader')).toBeVisible()
+    await page.getByRole('link', { name: '返回列表' }).click()
+    await expect(page.locator('.st-passages li')).toHaveCount(67)
+  })
+
+  test('触屏：选项没有悬停样式残留', async ({ page }) => {
+    await page.goto('/study/session?mode=recommended')
+    await expect(page.locator('.st-stage')).toBeVisible()
+    const rules = await page.evaluate(() => {
+      const found: string[] = []
+      const walk = (list: CSSRuleList, media: string) => {
+        for (const rule of list) {
+          if (rule instanceof CSSStyleRule && rule.selectorText.includes(':hover') && rule.selectorText.includes('.st-')) found.push(media)
+          if ('cssRules' in rule) walk((rule as CSSGroupingRule).cssRules, rule instanceof CSSMediaRule ? rule.conditionText : media)
+        }
+      }
+      for (const sheet of document.styleSheets) walk(sheet.cssRules, '')
+      return found
+    })
+    expect(rules.length).toBeGreaterThan(0)
+    expect(rules.every((media) => media.includes('hover: hover') && media.includes('pointer: fine'))).toBe(true)
   })
 
   test('学前留底：不公布对错；考过一站后和自己对比', async ({ page }) => {
@@ -914,8 +1050,8 @@ test.describe('手感：自动下一题与过场', () => {
     return exercise.options.findIndex((option: { id: string }) => option.id === exercise.answerId) as number
   }
 
-  test('答对自动翻页：单字约 0.8 秒，单词约 1.2 秒', async ({ page }) => {
-    for (const [url, ms] of [[CHOICE, 800], ['/study/session?mode=vocab_batch&category=kana_written_kanji&kind=vocab_hiragana_recall', 1200]] as const) {
+  test('答对自动翻页：单字约 0.8 秒，单词约 1.8 秒', async ({ page }) => {
+    for (const [url, ms] of [[CHOICE, 800], ['/study/session?mode=vocab_batch&category=kana_written_kanji&kind=vocab_hiragana_recall', 1800]] as const) {
       await open(page, url)
       const took = await timeToNext(page, await rightOf(page))
       expect(took, url).toBeGreaterThan(ms - 20)

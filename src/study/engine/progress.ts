@@ -1,5 +1,6 @@
+import type { KanaItem } from '../../generated/content/types.ts'
 import { contentRepo, isTaughtKana, type ContentRepo } from './contentRepo.ts'
-import { curriculumOf, LAST_HIRAGANA_ORDER, LAST_KANA_ORDER, STATIONS, type Lesson } from './curriculum.ts'
+import { curriculumOf, isDeferredKana, LAST_HIRAGANA_ORDER, LAST_KANA_ORDER, STATIONS, type Lesson } from './curriculum.ts'
 import { dayKey, daySpan, daysBetween, startOfDay } from './days.ts'
 import { DEFAULT_PRESET_ID, defaultRegistry, getPreset, type GeneratorRegistry } from './registry.ts'
 import type {
@@ -85,28 +86,44 @@ function clearedKanaOrder(progress: UserProgressState): number {
   return cleared >= 2 ? LAST_KANA_ORDER : cleared === 1 ? LAST_HIRAGANA_ORDER : 0
 }
 
+/** 考试跳过的站里教过这个字。少见外来音归在句子站，那一站考过才算。 */
+const isKanaCleared = (progress: UserProgressState, item: KanaItem, repo: ContentRepo) =>
+  isDeferredKana(item) ? clearedStationCount(progress) >= 3 : repo.groupOrder(item.group_id) <= clearedKanaOrder(progress)
+
 const knownShare = (progress: UserProgressState, ids: readonly string[]) =>
   ids.length === 0 ? 1 : ids.filter((id) => levelOf(progress, id) !== 'unseen').length / ids.length
 
 /** 五十音图上这个字亮不亮：答对过，或考试跳过了它所在的那一站。 */
-export const isKanaLit = (progress: UserProgressState, id: string, repo: ContentRepo = contentRepo) =>
-  levelOf(progress, id) !== 'unseen' || repo.groupOrder(repo.kanaById.get(id)?.group_id ?? '') <= clearedKanaOrder(progress)
+export const isKanaLit = (progress: UserProgressState, id: string, repo: ContentRepo = contentRepo) => {
+  const item = repo.kanaById.get(id)
+  return levelOf(progress, id) !== 'unseen' || (item !== undefined && isKanaCleared(progress, item, repo))
+}
 
 /** 整课都见过，且大部分当课答对过。个别没记住的交给复习，不卡住下一课。 */
 export const isLessonDone = (progress: UserProgressState, lesson: Lesson, ratio: number) =>
   lesson.itemIds.every((id) => hasMet(progress, id)) && knownShare(progress, lesson.itemIds) >= ratio
 
-/** 用户可以当作认识的假名：见过的，加上考试跳过的。 */
-export function knownKana(progress: UserProgressState, repo: ContentRepo = contentRepo): Set<string> {
-  const cleared = clearedKanaOrder(progress)
-  return new Set(repo.kana.kana.filter((item) => isTaughtKana(item) && (hasMet(progress, item.id) || repo.groupOrder(item.group_id) <= cleared)).map((item) => item.char))
+/**
+ * 正经教过的假名：看过讲解卡，或者隔天还认得，或者这一课的字至少一半都见过（没有讲解卡的方案）。
+ * 旧存档里有从「3 分钟体验」混进来的零星几个字，只答过题、没教过，不能拿来考。
+ */
+export function wasTaught(progress: UserProgressState, id: string, repo: ContentRepo = contentRepo): boolean {
+  const item = progress.items[id]
+  if (!item || item.seenCount === 0) return false
+  if (item.seenCount > item.correctCount + item.wrongCount || levelRank(item.level) >= levelRank('next_day')) return true
+  const lesson = curriculumOf(repo).find((entry) => entry.module === 'kana' && entry.itemIds.includes(id))
+  return lesson !== undefined && lesson.itemIds.filter((other) => hasMet(progress, other)).length * 2 >= lesson.itemIds.length
 }
 
-/** 从第一组起连续整组见过的假名组数：决定推荐模式能用哪些句子和词。 */
+/** 用户可以当作认识的假名：教过的，加上考试跳过的。 */
+export const knownKana = (progress: UserProgressState, repo: ContentRepo = contentRepo): Set<string> =>
+  new Set(repo.kana.kana.filter((item) => isTaughtKana(item) && (wasTaught(progress, item.id, repo) || isKanaCleared(progress, item, repo))).map((item) => item.char))
+
+/** 从第一组起连续整组见过的假名组数：决定推荐模式能用哪些句子和词。推迟学的外来音不算在内，句子里用不到。 */
 export function learnedKanaOrder(progress: UserProgressState, repo: ContentRepo = contentRepo): number {
   let order = clearedKanaOrder(progress)
   for (const group of repo.kana.groups.slice(order)) {
-    if (!(repo.coreKanaByGroup.get(group.id) ?? []).every((item) => hasMet(progress, item.id))) break
+    if (!(repo.coreKanaByGroup.get(group.id) ?? []).every((item) => isDeferredKana(item) || hasMet(progress, item.id))) break
     order = group.order_no
   }
   return order

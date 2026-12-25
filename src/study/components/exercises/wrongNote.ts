@@ -1,4 +1,6 @@
 import { createContext } from 'react'
 
-/** 答错后底栏里多说的一句，由外层按课内步骤给出。 */
-export const WrongNote = createContext('')
+import type { WrongText } from '../../ui/phase.ts'
+
+/** 答错后底栏里说什么，由外层按「这题到底会不会重考」给出。 */
+export const WrongNote = createContext<WrongText>({ title: '', note: '' })

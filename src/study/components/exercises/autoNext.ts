@@ -3,7 +3,7 @@ import { createContext } from 'react'
 import type { Exercise } from '../../engine/index.ts'
 
 const KANA_MS = 800
-const WORD_MS = 1200
+const WORD_MS = 1800
 
 /** 答对后停多久自动翻页。没列出的（整句、短文、连读成绩）有讲解要看，等用户自己点。 */
 export const AUTO_NEXT_MS: Partial<Record<Exercise['kind'], number>> = {

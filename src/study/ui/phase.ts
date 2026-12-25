@@ -1,4 +1,4 @@
-import { MAX_CHECKOUT_RETRIES, type Exercise, type ExercisePhase, type SessionPlan } from '../engine/index.ts'
+import { MAX_CHECKOUT_RETRIES, retryDistance, type Exercise, type ExercisePhase, type SessionPlan } from '../engine/index.ts'
 
 const PHASE: Record<ExercisePhase, { labelZh: string; noteZh: string }> = {
   warmup: { labelZh: '复习', noteZh: '先把快忘的捡回来' },
@@ -43,8 +43,15 @@ export function phaseSegments(plan: SessionPlan, finished: number): { size: numb
   return segments
 }
 
-/** 出关检验答错之后会发生什么，说清楚免得慌。 */
-export function wrongNote(exercise: Exercise): string {
-  if (exercise.phase !== 'checkout') return ''
-  return (exercise.attempt ?? 0) < MAX_CHECKOUT_RETRIES ? '没关系，这题放到最后再来一次。' : '先放你过关，下次复习最先练它。'
+export interface WrongText {
+  title: string
+  note: string
+}
+
+/** 答错之后会发生什么，照实说：真的会重考才说会重考。 */
+export function wrongNote(plan: SessionPlan, exercise: Exercise): WrongText {
+  if (exercise.phase === 'checkout')
+    return { title: '这个还不稳', note: (exercise.attempt ?? 0) < MAX_CHECKOUT_RETRIES ? '没关系，这题放到最后再来一次。' : '先放你过关，下次复习最先练它。' }
+  const distance = retryDistance(plan, exercise)
+  return { title: distance === null ? '记一下正确答案' : distance > 1 ? '记一下，隔几题再考你一次' : '记一下，下一题再来一次', note: '' }
 }

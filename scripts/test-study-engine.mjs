@@ -15,7 +15,7 @@ const {
   createInitialProgress, createItemProgress, stageOf, judgeEvidence, levelOf,
   LocalStorageProgressRepository, createMemoryStore, parseProgress, PROGRESS_STORAGE_KEY,
   isKanaRomajiAccepted, isWordRomajiAccepted, buildRealJapaneseEgg,
-  curriculumOf, nextLesson, suggestedExam, isLessonDone, hasMet, applyCheckoutAnswer, parkForWarmup, gentleRestTip, recordBaseline, dayKey, startOfDay,
+  curriculumOf, nextLesson, suggestedExam, isLessonDone, hasMet, applyAnswer, retryDistance, isKanaLit, parkForWarmup, gentleRestTip, recordBaseline, dayKey, startOfDay,
   vocabTierOf, EXAMS, EXAM_IDS, EXAM_RESERVED_PASSAGE_IDS, BASELINE_SENTENCE_IDS, SHOWCASE_FALSE_FRIENDS, toExamResult, evaluateExamResult, applyExamOutcome,
   exportProgressJson, importProgressJson,
 } = engine
@@ -59,6 +59,11 @@ function withLevel(ids, level, patch = {}) {
   return progress
 }
 
+const charOf = (id) => repo.kanaById.get(id).char
+const mainKanaIds = () => curriculumOf().filter((lesson) => ['hiragana', 'katakana'].includes(lesson.track)).flatMap((lesson) => lesson.itemIds)
+/** 在一份进度上补成「假名主体都学完了」，假名自己不到期。 */
+const kanaDone = (progress) => ({ ...progress, items: { ...withLevel(mainKanaIds(), 'solid').items, ...progress.items } })
+
 /** 把一节课做完：answer(exercise) 返回对错；出关答错会按引擎的规则重考。 */
 function study(progress, session, now, answer = () => true) {
   let plan = session
@@ -68,7 +73,7 @@ function study(progress, session, now, answer = () => true) {
     const correct = exercise.isExposure || answer(exercise)
     now += 5000
     state = applyExerciseResult(state, toExerciseResult(exercise, { correct, answeredAt: now, rtMs: 900 }))
-    const checked = applyCheckoutAnswer(plan, exercise.id, correct)
+    const checked = applyAnswer(plan, exercise.id, correct)
     plan = checked.plan
     state = parkForWarmup(state, checked.parkedItemIds)
   }
@@ -432,13 +437,13 @@ function checkNoPeeking(session, seen) {
   }
 }
 
-test('22 组假名：每个新字见 6～8 次、隔题复现、多在词里认；不漏字、零偷跑、全员出关、当天用上', () => {
+test('22 组假名：每个新字见 6～8 次（8 个字以上的拗音课至少 5 次）、隔题复现、多在词里认；不漏字、零偷跑、全员出关、当天用上', () => {
   const words = []
   for (const group of repo.kana.groups) {
     const session = plan({ mode: 'kana_group', groupId: group.id })
     session.exercises.forEach(checkExercise)
     checkNoPeeking(session, taughtBefore(group.id))
-    assert.ok(session.exercises.length >= 20 && session.exercises.length <= 40, `${group.id}: ${session.exercises.length} 步`)
+    assert.ok(session.exercises.length >= 20 && session.exercises.length <= (group.base_chars.length > 0 ? 40 : 53), `${group.id}: ${session.exercises.length} 步`)
     const intros = session.exercises.filter((exercise) => exercise.kind === 'kana_intro').map((exercise) => exercise.char)
     if (group.base_chars.length > 0) assert.deepEqual(intros, group.base_chars, `${group.id} 漏字`)
     const order = phases(session).map((phase) => ['learn', 'drill', 'checkout', 'read'].indexOf(phase))
@@ -453,7 +458,7 @@ test('22 组假名：每个新字见 6～8 次、隔题复现、多在词里认�
     for (const exercise of checkout) assert.equal(exercise.kind, ['ー', 'っ', 'ッ'].includes(exercise.char) ? 'kana_choice' : 'kana_romaji_input')
     for (const char of intros) {
       const times = session.exercises.filter((exercise) => exercise.itemIds.includes(kanaId(char))).length
-      assert.ok(times >= 6 && times <= 8, `${group.id} ${char} 出现 ${times} 次`)
+      assert.ok(times >= (intros.length < 8 ? 6 : 5) && times <= 8, `${group.id} ${char} 出现 ${times} 次`)
     }
     words.push(drill.filter((exercise) => exercise.wordId).length / drill.length)
   }
@@ -507,17 +512,15 @@ test('速刷方案没有讲解卡，学过的组直接混练', () => {
 test('出关检验：答错插回队尾，最多重考 2 次，仍不稳就放行并排进下次热身', () => {
   const session = plan({ mode: 'kana_group', groupId: 'h01' })
   const [target] = inPhase(session, 'checkout')
-  const learn = session.exercises.find((exercise) => exercise.kind === 'kana_choice')
-  assert.equal(applyCheckoutAnswer(session, learn.id, false).plan, session, '只有出关检验才重考')
-  assert.equal(applyCheckoutAnswer(session, target.id, true).plan, session)
+  assert.equal(applyAnswer(session, target.id, true).plan, session)
 
-  const once = applyCheckoutAnswer(session, target.id, false)
+  const once = applyAnswer(session, target.id, false)
   assert.equal(once.plan.exercises.length, session.exercises.length + 1)
   const retry = once.plan.exercises.at(-2)
   assert.equal(once.plan.exercises.at(-1).phase, 'read', '课末小读始终在最后')
   assert.deepEqual([retry.char, retry.attempt, retry.phase], [target.char, 1, 'checkout'])
   assert.deepEqual([...retry.tiles].sort(), [...target.tiles].sort())
-  assert.equal(applyCheckoutAnswer(once.plan, target.id, false).plan.exercises.length, once.plan.exercises.length, '重复提交不重复排')
+  assert.equal(applyAnswer(once.plan, target.id, false).plan.exercises.length, once.plan.exercises.length, '重复提交不重复排')
 
   const always = (exercise) => !(exercise.phase === 'checkout' && exercise.itemIds[0] === target.itemIds[0])
   const done = study(fresh(), session, NOW, always)
@@ -531,6 +534,162 @@ test('出关检验：答错插回队尾，最多重考 2 次，仍不稳就放�
   assert.deepEqual(tomorrow.exercises[0].itemIds.slice(0, 1), target.itemIds)
   const cleared = applyExerciseResult(done.progress, toExerciseResult(tomorrow.exercises[0], { correct: true, answeredAt: onDay(1) }))
   assert.deepEqual(cleared.priorityWarmupIds, [])
+})
+
+test('平时答错：隔 3 题原题再考一次，只加一次；界面只在真会重考时才说', () => {
+  const session = plan({ mode: 'recommended' })
+  const at = session.exercises.findIndex((exercise) => exercise.kind === 'kana_choice')
+  const wrong = session.exercises[at]
+  assert.equal(applyAnswer(session, wrong.id, true).plan, session)
+  assert.equal(retryDistance(session, wrong), null)
+  const once = applyAnswer(session, wrong.id, false).plan
+  assert.equal(once.exercises.length, session.exercises.length + 1)
+  const retry = once.exercises[at + 4]
+  assert.deepEqual([retry.char, retry.attempt, retry.answerId], [wrong.char, 1, wrong.answerId])
+  assert.equal(retryDistance(once, wrong), 4)
+  assert.equal(applyAnswer(once, wrong.id, false).plan, once, '重复提交不重复排')
+  assert.equal(applyAnswer(once, retry.id, false).plan, once, '再错就不再加，留给出关检验')
+  assert.equal(retryDistance(once, retry), null)
+
+  // 每一题都答错：步骤顺序不乱，小读仍在最后，总长有上限。
+  const { plan: all } = study(fresh(), session, NOW, () => false)
+  const order = phases(all).map((phase) => ['learn', 'drill', 'checkout', 'read'].indexOf(phase))
+  assert.deepEqual(order, [...order].sort())
+  assert.equal(all.exercises.at(-1).phase, 'read')
+  assert.ok(all.exercises.filter((exercise) => exercise.phase !== 'checkout').length <= 60)
+
+  // 只答一次的场合、读过答案的短文，都不重考。
+  for (const options of [{ mode: 'mixed_showcase' }, { mode: 'baseline' }, { mode: 'exam', examId: 'exam_hiragana' }, { mode: 'reading_level', level: 1 }]) {
+    const other = plan(options)
+    for (const exercise of other.exercises) assert.equal(applyAnswer(other, exercise.id, false).plan, other, options.mode)
+  }
+  // 最后一题答错也排得进去。
+  const drill = plan({ mode: 'kana_group', groupId: 'h03', exerciseKind: 'kana_choice' })
+  assert.equal(retryDistance(applyAnswer(drill, drill.exercises.at(-1).id, false).plan, drill.exercises.at(-1)), 1)
+})
+
+test('压缩后的路线：平假名 17 课、片假名 15 课，少见外来音插进句子站；一个字都不少', () => {
+  const lessons = curriculumOf()
+  const count = (track) => lessons.filter((lesson) => lesson.track === track).length
+  assert.deepEqual(['hiragana', 'katakana', 'skeleton', 'vocab', 'reading'].map(count), [17, 15, 32, 47, 23])
+  assert.equal(new Set(lessons.map((lesson) => lesson.id)).size, lessons.length)
+  const kana = lessons.filter((lesson) => lesson.module === 'kana')
+  assert.deepEqual(kana.flatMap((lesson) => lesson.itemIds).sort(), [...repo.moduleIds.kana].sort())
+  assert.ok(kana.every((lesson) => lesson.itemIds.length >= 4 && lesson.itemIds.length <= 10))
+  const rare = kana.filter((lesson) => lesson.track === 'skeleton')
+  assert.equal(rare.length, 2)
+  const skeleton = lessons.filter((lesson) => lesson.track === 'skeleton')
+  assert.deepEqual(rare.map((lesson) => skeleton.indexOf(lesson)), [4, 9])
+  // 推迟得起：句子和短文里一个都用不到。
+  const texts = [...repo.skeleton.sentences.map((sentence) => sentence.ja), ...repo.reading.passages.map((passage) => JSON.stringify(passage)), ...repo.vocabByTier.get('core').map((item) => item.surface + item.example_ja)]
+  for (const char of rare.flatMap((lesson) => lesson.itemIds).map(charOf)) assert.ok(texts.every((text) => !text.includes(char)), `${char} 在句子里要用`)
+})
+
+/** 句子、词、短文各挑着学几项，都已到期。 */
+const pickedAhead = () => withLevel([...repo.moduleIds.skeleton.slice(0, 12), ...repo.moduleIds.vocab.slice(0, 20), ...repo.moduleIds.reading.slice(0, 3)], 'seen_today', { nextDueAt: NOW - DAY })
+
+test('假名没学完：推荐课只有假名、只考教过的；先平假名再片假名；挑着学的句子和词留着，学完再分批复习', () => {
+  const picked = pickedAhead()
+  picked.priorityWarmupIds = [repo.moduleIds.skeleton[0]]
+  const kept = Object.keys(picked.items)
+  let progress = picked
+  const tracks = []
+  const seen = new Set()
+  let day = 0
+  // 隔几天断学一次，把「久别回归」也走到。
+  for (; day < 120; day += tracks.length % 9 === 8 ? 9 : 1) {
+    const lesson = nextLesson(progress, balanced)
+    if (!['hiragana', 'katakana'].includes(lesson.track)) break
+    const session = plan({ mode: 'recommended', now: onDay(day) }, progress)
+    tracks.push(session.isComeback ? 'comeback' : session.step === 'consolidation' ? 'consolidation' : lesson.track)
+    assert.ok(session.exercises.length > 0 && session.exercises.every((exercise) => exercise.module === 'kana'), `第 ${day} 天混进了句子或词`)
+    checkNoPeeking(session, seen)
+    ;({ progress } = study(progress, session, onDay(day)))
+  }
+  assert.ok(['comeback', 'consolidation', 'hiragana', 'katakana'].every((kind) => tracks.includes(kind)), String(new Set(tracks)))
+  assert.ok(tracks.lastIndexOf('hiragana') < tracks.indexOf('katakana'), '平假名学完才开始片假名')
+  for (const id of kept) assert.deepEqual(progress.items[id], picked.items[id], '挑着学的记录原样保留')
+
+  // 假名学完：欠着的一批一批还，每节都有上限，几节之内还清。
+  const owed = () => kept.filter((id) => progress.items[id].nextDueAt === picked.items[id].nextDueAt && progress.items[id].seenCount === picked.items[id].seenCount).length
+  assert.equal(owed(), kept.length)
+  for (let i = 0; i < 6 && owed() > 0; i += 1, day += 1) {
+    const session = plan({ mode: 'recommended', now: onDay(day) }, progress)
+    assert.ok(inPhase(session, 'warmup').length <= balanced.review.consolidation)
+    ;({ progress } = study(progress, session, onDay(day)))
+  }
+  assert.equal(owed(), 0)
+})
+
+test('自己点进去练句子和词：假名没学完也照常带复习', () => {
+  const session = plan({ mode: 'skeleton_group', groupNo: 5 }, pickedAhead())
+  assert.ok(inPhase(session, 'warmup').length > 0 && session.exercises.every((exercise) => exercise.module === 'skeleton'))
+})
+
+test('旧存档：体验里混进来的零星假名不拿来考，轮到它那一课照样先讲', () => {
+  const session = plan({ mode: 'mixed_showcase' })
+  let { progress } = study(fresh(), plan({ mode: 'recommended' }), NOW)
+  // 旧版会把体验也记进进度。
+  progress = study(progress, session, NOW + HOUR).progress
+  assert.ok(progress.items[kanaId('た')] && progress.items[kanaId('シ')])
+  const second = plan({ mode: 'recommended', now: onDay(1) }, progress)
+  assert.ok(second.exercises.every((exercise) => exercise.module === 'kana'))
+  checkNoPeeking(second, new Set(repo.groupById.get('h01').base_chars))
+  let day = 1
+  const intros = []
+  for (; day < 8; day += 1) {
+    const next = plan({ mode: 'recommended', now: onDay(day) }, progress)
+    intros.push(...next.exercises.filter((exercise) => exercise.kind === 'kana_intro').map((exercise) => exercise.char))
+    ;({ progress } = study(progress, next, onDay(day)))
+  }
+  assert.equal(intros.filter((char) => char === 'た').length, 1)
+})
+
+test('旧存档：按老课表学到任何一处都能接着学，学过的不清零、不重讲', () => {
+  // 老课表：片假名浊音 4～6 个一课，拗音 5～6 个一课，全部排完才算学完片假名。
+  const order = repo.kana.groups.flatMap((group) => repo.coreKanaByGroup.get(group.id).map((item) => item.id))
+  for (let known = 5; known <= order.length; known += 9) {
+    const ids = order.slice(0, known)
+    const progress = withLevel(ids, 'next_day')
+    progress.lastSessionAt = onDay(-1)
+    const lesson = nextLesson(progress, balanced)
+    const session = plan({ mode: 'recommended' }, progress)
+    assert.ok(session.exercises.length > 0)
+    const intros = session.exercises.filter((exercise) => exercise.kind === 'kana_intro').map((exercise) => kanaId(exercise.char))
+    assert.ok(intros.every((id) => !ids.includes(id)), `学过 ${known} 个：又讲了一遍`)
+    if (lesson.module === 'kana') assert.deepEqual(intros, lesson.itemIds.filter((id) => !ids.includes(id)))
+    checkNoPeeking(session, new Set(ids.map(charOf)))
+  }
+  // 当时已经开始学句子、片假名还没学完的人：先补完片假名，句子记录不动。
+  const midway = { ...pickedAhead() }
+  midway.items = { ...midway.items, ...withLevel(order.filter((id) => repo.kanaById.get(id).script === 'hiragana'), 'next_day').items }
+  assert.equal(nextLesson(midway, balanced).id, 'k01_base')
+  // 外来音全学过的，句子站里那两课直接算学完。
+  const all = withLevel(order, 'next_day')
+  assert.equal(nextLesson(all, balanced).module, 'vocab')
+  assert.equal(computeDashboardStats(all).stations[2].lessonsDone, 2)
+})
+
+test('少见外来音：片假名站不等它，考试不考它，学到之前不出现，句子站里正常教', () => {
+  const rare = curriculumOf().filter((lesson) => lesson.track === 'skeleton' && lesson.module === 'kana')
+  const rareChars = rare.flatMap((lesson) => lesson.itemIds).map(charOf)
+  const done = kanaDone(fresh())
+  assert.equal(suggestedExam({ ...done, exams: { exam_hiragana: { passed: true } } }, balanced), 'exam_kana_all')
+  for (let i = 0; i < 20; i += 1)
+    for (const exercise of plan({ mode: 'exam', examId: 'exam_kana_all', seed: `rare${i}` }).exercises) {
+      const shown = [exercise.char, exercise.surface, ...(exercise.words ?? []).map((word) => word.surface)].filter(Boolean).join()
+      assert.ok(rareChars.every((char) => !shown.includes(char)), shown)
+    }
+  // 考过假名总考也不当作会了；考过句子站才算。
+  const pass = (examId) => ({ ...fresh(), exams: { [examId]: { passed: true } } })
+  const id = rare[0].itemIds[0]
+  assert.deepEqual([isKanaLit(pass('exam_kana_all'), kanaId('ファ')), isKanaLit(pass('exam_kana_all'), id), isKanaLit(pass('exam_skeleton'), id)], [true, false, true])
+  const ready = { ...done, items: { ...done.items, ...withLevel(curriculumOf().filter((lesson) => lesson.track === 'skeleton').slice(0, 4).flatMap((lesson) => lesson.itemIds), 'solid').items, ...withLevel(repo.vocabByTier.get('core').slice(0, 120).map((item) => item.id), 'solid').items } }
+  ready.lastSessionAt = onDay(-1)
+  assert.equal(nextLesson(ready, balanced).id, rare[0].id)
+  const session = plan({ mode: 'recommended' }, ready)
+  assert.deepEqual(session.exercises.filter((exercise) => exercise.kind === 'kana_intro').map((exercise) => exercise.char), rare[0].itemIds.map(charOf))
+  checkNoPeeking(session, new Set(mainKanaIds().map(charOf)))
 })
 
 test('任意一组假名都能单独练任意题型', () => {
@@ -638,7 +797,7 @@ test('复习：每天开课先清到期的，一个词顺带考几个字；同�
 
 test('巩固课：积压太多就先停新课；每 5 节新课插一节；只复习和读，做完接着上新课', () => {
   // 骨架一题只考一个点，30 个到期一节课清不完。
-  const heavy = withLevel(repo.moduleIds.skeleton.slice(0, 30), 'next_day', { nextDueAt: NOW - DAY })
+  const heavy = kanaDone(withLevel(repo.moduleIds.skeleton.slice(0, 30), 'next_day', { nextDueAt: NOW - DAY }))
   heavy.lastSessionAt = onDay(-1)
   const relief = plan({ mode: 'recommended' }, heavy)
   assert.equal(relief.step, 'consolidation')
@@ -987,6 +1146,7 @@ test('毕业盲测 5 篇：5 种体裁、L3/L4，和平时 67 篇完全隔离', 
   // 考过之后也不会被热身或回归热身翻出来。
   const progress = withLevel([...EXAM_RESERVED_PASSAGE_IDS, 'rd_101'], 'seen_today', { nextDueAt: NOW - DAY })
   progress.lastSessionAt = onDay(-20)
+  progress.exams = { exam_kana_all: { passed: true } }
   assert.ok(plan({ mode: 'recommended' }, progress).exercises.every((exercise) => exercise.passageId === 'rd_101'))
 })
 

@@ -13,7 +13,7 @@ import { Stage } from '../components/Stage.tsx'
 import { StudyShell } from '../components/StudyShell.tsx'
 import type { SessionOptions } from '../engine/index.ts'
 import { usePageTitle } from '../hooks/usePageTitle.ts'
-import { comboOf, useStudySession } from '../hooks/useStudySession.ts'
+import { comboOf, isTrial, useStudySession } from '../hooks/useStudySession.ts'
 import { useStudyStore } from '../hooks/useStudyStore.ts'
 import { phaseLabel, phaseNote, phaseSegments } from '../ui/phase.ts'
 import { isFirstVisit } from '../ui/route.ts'
@@ -74,7 +74,7 @@ function SessionRunner({ sessionKey, options, search }: { sessionKey: string; op
   return (
     <main className={`st-session ${isTest ? 'is-exam' : ''}`}>
       <header className="st-bar">
-        <Link to="/study" className="st-icon-btn" aria-label={isTest ? '退出，这次不算' : '退出这一课，答过的都已保存'}><X size={22} aria-hidden /></Link>
+        <Link to="/study" className="st-icon-btn" aria-label={isTest || isTrial(options) ? '退出，这次不算' : '退出这一课，答过的都已保存'}><X size={22} aria-hidden /></Link>
         <div className="st-bar-track" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={finished} aria-label="进度">
           {phaseSegments(plan, finished).map((segment, at) => (
             <span key={at} style={{ flexGrow: segment.size }}><i style={{ width: `${(segment.done / segment.size) * 100}%` }} /></span>
@@ -85,7 +85,8 @@ function SessionRunner({ sessionKey, options, search }: { sessionKey: string; op
           <span className="st-bar-kind">{waiting && isFirstLesson ? '先猜一句' : exercise ? phaseLabel(plan, exercise) : stage === 'egg' ? '小彩蛋' : '小结'}</span>
           {milestone > 0 && <span className="st-combo">连对 <b>{milestone}</b></span>}
         </span>
-        <span className="st-bar-count">{Math.min(index + 1, total)}/{total}</span>
+        {/* 开头猜的那句不算题，不占题号。 */}
+        <span className="st-bar-count">{waiting && isFirstLesson ? '' : `${Math.min(index + 1, total)}/${total}`}</span>
       </header>
       {waiting ? (
         <Stage key="start">
@@ -94,7 +95,7 @@ function SessionRunner({ sessionKey, options, search }: { sessionKey: string; op
       ) : exercise && (
         <Stage key={exercise.id} guard={autoIndex === index}>
           {note && <p className="st-phase-note">{note}</p>}
-          <ExerciseView exercise={exercise} onAnswer={session.answer} onNext={session.next} onAutoNext={autoNext} />
+          <ExerciseView plan={plan} exercise={exercise} onAnswer={session.answer} onNext={session.next} onAutoNext={autoNext} />
         </Stage>
       )}
       {stage === 'egg' && plan.easterEgg && <Stage key="egg" guard={autoIndex === index}><KanaBonus egg={plan.easterEgg} onNext={session.next} /></Stage>}

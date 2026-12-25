@@ -104,7 +104,8 @@ function PassageReader({ reader, backUrl, nextUrl }: { reader: ReaderPassage; ba
   const [showZh, setShowZh] = useState(false)
   /** 看过就算借助了提示，收起来也算。 */
   const [helped, setHelped] = useState(false)
-  useEffect(() => window.scrollTo(0, 0), [])
+  // 花括号不能省：有的浏览器 scrollTo 会返回 Promise，被当成清理函数，离开时整页崩掉。
+  useEffect(() => { window.scrollTo(0, 0) }, [])
   const { hasRestored } = guided
   return (
     <main className="st-page st-reader">

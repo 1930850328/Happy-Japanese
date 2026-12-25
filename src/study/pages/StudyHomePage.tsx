@@ -61,7 +61,7 @@ function Home() {
           </p>
           <h2>{title}</h2>
           {newKana.length > 0 && (
-            <ul className="st-new" lang="ja" aria-label="今天的新字">
+            <ul className={`st-new ${newKana.length > 6 ? 'is-many' : ''}`} lang="ja" aria-label="今天的新字">
               {newKana.map((id) => <li key={id}><Ja serif>{repo.kanaById.get(id)?.char}</Ja></li>)}
             </ul>
           )}

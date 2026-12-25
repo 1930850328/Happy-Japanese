@@ -26,20 +26,23 @@ function forgetting(days, elapsed) {
 
 /** 返回每天的 { due, left, questions, lessons, step }：开课前到期几项、学完还剩几项。 */
 export function simulateBacklog(engine, learner, days, { presetId = 'balanced_ladder', seed = 'backlog' } = {}) {
-  const { contentRepo: repo, createRng, createInitialProgress, getPreset, startOfDay, isDue, buildSessionPlan, applyExerciseResult, toExerciseResult, applyCheckoutAnswer, parkForWarmup, completeSession, curriculumOf, isLessonDone } = engine
+  const { contentRepo: repo, createRng, createInitialProgress, getPreset, startOfDay, isDue, buildSessionPlan, applyExerciseResult, toExerciseResult, applyAnswer, parkForWarmup, completeSession, curriculumOf, isLessonDone, nextLesson } = engine
   const start = new Date(2027, 0, 4, 10).getTime()
   const preset = getPreset(presetId)
   const rng = createRng(seed)
   let progress = createInitialProgress(start, preset.id)
   const log = []
+  const lessonsLeft = (tracks) => curriculumOf().filter((lesson) => tracks.includes(lesson.track) && !isLessonDone(progress, lesson, preset.unlockNextGroupRatio)).length
+  const isKanaMainDone = () => lessonsLeft(['hiragana', 'katakana']) === 0
   for (let day = 0; day < days; day += 1) {
     if (learner.restDays?.includes(day % 7)) continue
     let now = startOfDay(start, day) + 10 * 3_600_000
     const dueCount = () => Object.values(progress.items).filter((item) => isDue(item, now) && repo.moduleById.has(item.id)).length
-    const entry = { day: day + 1, due: dueCount(), questions: 0, seconds: 0, steps: [] }
+    const entry = { day: day + 1, due: dueCount(), questions: 0, seconds: 0, steps: [], strayInKanaStage: 0 }
     for (let round = 0; round < learner.perDay; round += 1) {
       let plan = buildSessionPlan({ mode: 'recommended', now }, progress, preset)
       const startedAt = now
+      if (nextLesson(progress, preset)?.module === 'kana' && !isKanaMainDone()) entry.strayInKanaStage += plan.exercises.filter((exercise) => exercise.module !== 'kana').length
       for (let index = 0; index < plan.exercises.length; index += 1) {
         const exercise = plan.exercises[index]
         const missed = exercise.isExposure ? [] : exercise.itemIds.filter((id) => {
@@ -51,7 +54,7 @@ export function simulateBacklog(engine, learner, days, { presetId = 'balanced_la
         entry.questions += 1
         const correct = missed.length === 0
         progress = applyExerciseResult(progress, toExerciseResult(exercise, { correct, answeredAt: now, rtMs: 1500, wrongItemIds: missed }))
-        const checked = applyCheckoutAnswer(plan, exercise.id, correct)
+        const checked = applyAnswer(plan, exercise.id, correct)
         plan = checked.plan
         progress = parkForWarmup(progress, checked.parkedItemIds)
       }
@@ -60,6 +63,8 @@ export function simulateBacklog(engine, learner, days, { presetId = 'balanced_la
     }
     entry.left = dueCount()
     entry.lessons = curriculumOf().filter((lesson) => isLessonDone(progress, lesson, preset.unlockNextGroupRatio)).length
+    entry.hiraganaDone = lessonsLeft(['hiragana']) === 0
+    entry.kanaDone = isKanaMainDone()
     entry.solid = Object.values(progress.items).filter((item) => item.level === 'solid').length
     log.push(entry)
   }
@@ -68,13 +73,19 @@ export function simulateBacklog(engine, learner, days, { presetId = 'balanced_la
 
 export const average = (values) => values.reduce((sum, value) => sum + value, 0) / Math.max(1, values.length)
 
+/** 第几天达到某个状态；没达到为 null。 */
+export const dayOf = (log, test) => log.find(test)?.day ?? null
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const days = Number(process.argv[2] ?? 150)
   const engine = await loadStudyEngine()
+  const countOf = (track) => engine.curriculumOf().filter((lesson) => lesson.track === track).length
+  console.log(`路线：平假名 ${countOf('hiragana')} 课，片假名 ${countOf('katakana')} 课，句子 ${countOf('skeleton')} 课，词 ${countOf('vocab')} 课，真文 ${countOf('reading')} 课，共 ${engine.curriculumOf().length} 课`)
   for (const [name, learner] of Object.entries(LEARNERS)) {
     if (process.argv[3] && process.argv[3] !== name) continue
     const log = simulateBacklog(engine, learner, days)
     console.log(`\n${name}：第 ${log.at(-1).day} 天学到第 ${log.at(-1).lessons} 课，稳了 ${log.at(-1).solid} 项，每天平均 ${average(log.map((entry) => entry.questions)).toFixed(0)} 题，巩固课占 ${Math.round(average(log.map((entry) => average(entry.steps.map((step) => Number(step === 'consolidation'))))) * 100)}%`)
+    console.log(`  平假名第 ${dayOf(log, (entry) => entry.hiraganaDone) ?? '—'} 天学完，两套假名第 ${dayOf(log, (entry) => entry.kanaDone) ?? '—'} 天学完；最长一天 ${Math.max(...log.map((entry) => entry.questions))} 题`)
     const size = 15
     for (let at = 0; at < log.length; at += size) {
       const part = log.slice(at, at + size)
